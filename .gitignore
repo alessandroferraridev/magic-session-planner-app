@@ -20,3 +20,16 @@ coverage/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Expo generated
+expo-env.d.ts
+.metro-health-check*
+web-build/
+
+# Generated native projects (Expo prebuild / development builds)
+/ios
+/android
+.kotlin/
+
+# Maestro local output
+.maestro/output/

@@ -1,15 +1,101 @@
 # Magic session planner app
 
-React Native mobile application for discovering nearby Magic: The Gathering sessions, hosting games, and managing seat requests.
+React Native (Expo) app for discovering nearby Magic: The Gathering sessions, hosting games, and managing seat requests.
 
-## Planned stack
+Start with the [shared development plan](../magic-session-planner-docs/README.md) and the [development roadmap](../magic-session-planner-docs/development-roadmap.md); clone `magic-session-planner-docs` alongside this repository so relative links resolve. Use feature branches from the protected default `dev` branch and pull requests, following the [Git workflow](../magic-session-planner-docs/git-workflow.md).
 
-React Native with Expo and TypeScript, Expo Router, Expo Location, TanStack Query, and secure device token storage. iOS and Android through Expo are confirmed. Google and Apple are the only sign-in methods: native Google on both platforms, native Apple on iOS and secure browser Apple on Android, with NestJS-owned application sessions. Use Expo development builds, MapLibre with Geoapify Free, English/Italian UI and 18+ onboarding. Discovery starts at current location and shows only the city; approved detail reveals the precise map. Push events update UI directly without polling.
+## Current state (roadmap step 1, first increment)
 
-## Development plan
+| Area | Implemented |
+| --- | --- |
+| Framework | Expo SDK 58 (React Native 0.88, React 19.3), TypeScript strict, Expo Router, ESLint (`eslint-config-expo`), Prettier |
+| Variants | `app.config.ts`: `APP_VARIANT=staging` (default) → `com.alessandroferraridev.magicsessionplanner.staging`, scheme `magicsessionplanner-staging`; `production` → base identifiers. Cleartext HTTP allowed only in staging builds (local/emulator test API) |
+| Server state | TanStack Query with no polling, no automatic retry, no refetch on focus/reconnect |
+| API access | `src/api`: fetch client with 10 s timeout and typed errors (`configuration`, `network`, `timeout`, `http`, `invalid-response`); readiness contract mirrors the API OpenAPI `ReadinessDto` |
+| Localization | i18next/react-i18next, English and Italian catalogs (`src/i18n/resources.ts`), device language detection with English fallback, explicit persisted language setting (expo-secure-store), locale-aware time formatting |
+| UI | Theme tokens (light/dark, AA contrast), accessible shared `Button` (role, busy/disabled state, 48 dp target), language `radiogroup` |
+| Screen | `ApiStatusScreen` queries `GET /health/ready` once on entry and shows loading, connected / database-not-ready / pending-migration, or an error with an explicit retry; status is announced to screen readers |
+| Tests | Jest + jest-expo + React Native Testing Library 14 (unit and integration), Maestro installed-app smoke flow |
+| CI | GitHub Actions: standard Linux jobs, Android emulator E2E on Linux, iOS simulator E2E on macOS |
 
-Start with the [shared development plan](../magic-session-planner-docs/README.md), then follow the [development roadmap](../magic-session-planner-docs/development-roadmap.md). The documentation is maintained in the separate `magic-session-planner-docs` repository. Clone it alongside this repository to use these relative links locally.
+Authentication, discovery and session features arrive in later roadmap steps.
 
-Use feature branches from the protected default `dev` branch and pull requests; `main` contains release milestones. Framework setup, dependency installation, and application code are planned for roadmap step 1; there are no run or build commands yet.
+## Prerequisites
 
-See the [accepted authentication policy](../magic-session-planner-docs/authentication.md), [operating/retention policy](../magic-session-planner-docs/operations.md), and [implementation roadmap](../magic-session-planner-docs/development-roadmap.md). Support all format families through the [versioned format/configuration specification](../magic-session-planner-docs/formats.md), including official, community, historical, custom and physical device-play gatherings. No product decision remains open. Unit, integration and E2E suites are required from scaffolding; none exists yet.
+- Node.js 24 LTS (`.nvmrc`) and npm 11+
+- The API running locally (see the API README: `npm run db:up`, `npm run migration:run`, `npm run start:dev`)
+- Android: Android Studio with SDK + an emulator (or a device with USB debugging), JDK 17
+- iOS: macOS with Xcode and an iOS simulator (cannot run on Windows)
+- E2E: [Maestro CLI](https://docs.maestro.dev) (needs Java 17+)
+
+The app uses Expo development builds, not Expo Go (native sign-in and maps arrive later).
+
+## Run locally
+
+```bash
+npm ci
+cp .env.example .env    # optional: set EXPO_PUBLIC_API_BASE_URL
+npm run android         # expo run:android (builds and installs a development build)
+npm run ios             # expo run:ios (macOS only)
+```
+
+### API address per device
+
+| Target | `EXPO_PUBLIC_API_BASE_URL` |
+| --- | --- |
+| Android emulator | unset (development default `http://10.0.2.2:3000`) |
+| iOS simulator | unset (development default `http://localhost:3000`) |
+| Physical device (same Wi-Fi) | `http://<computer LAN IP>:3000`, e.g. `http://192.168.1.20:3000`; allow inbound TCP 3000 in the computer firewall |
+| Release/test build | always set explicitly; the screen shows a configuration error otherwise |
+
+`EXPO_PUBLIC_*` values are embedded in the bundle at build time: never put secrets there. Restart Metro after changing `.env`.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run lint` / `format:check` / `typecheck` | Static checks |
+| `npm run build:validate` | Exports the Android and iOS JavaScript bundles (no native SDK needed) |
+| `npm run test:unit` | `test/unit`: env resolution, HTTP client, readiness parsing, i18n catalogs/language selection, shared controls, query defaults |
+| `npm run test:integration` | `test/integration`: status screen with providers, query cache, i18n and a controlled `fetch` (loading, success, DB down, pending migrations, errors, explicit retry, no polling, language switch) |
+| `npm run test:coverage` | Unit + integration with the 80/75 gates |
+| `npm run test:e2e:android` | Maestro flows in `.maestro` on the running Android emulator/device |
+| `npm run test:e2e:ios` | Maestro flows in `.maestro` on the booted iOS simulator |
+
+## Device E2E (Maestro)
+
+`.maestro/api-status.yaml` launches the installed staging app, waits for the real readiness result, re-checks explicitly and switches language. It needs the real API and database, not mocks.
+
+Android (Linux, macOS or Windows):
+
+1. Start the API and database (API README).
+2. Build and install a release-mode staging app that embeds the API address:
+   ```bash
+   EXPO_PUBLIC_API_BASE_URL=http://10.0.2.2:3000 npx expo prebuild --platform android
+   cd android && ./gradlew assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk
+   ```
+3. `npm run test:e2e:android`
+
+iOS (macOS only):
+
+1. Start the API and database.
+2. `EXPO_PUBLIC_API_BASE_URL=http://localhost:3000 npx expo prebuild --platform ios`, build the `Release` configuration for `iphonesimulator` with `xcodebuild` (see `.github/workflows/e2e-ios.yml`), boot a simulator and `xcrun simctl install booted <App>.app`.
+3. `npm run test:e2e:ios`
+
+## CI
+
+| Workflow / check | Runner | Content |
+| --- | --- | --- |
+| CI / `Lint, typecheck, bundle` | ubuntu-latest | `expo install --check`, Prettier, ESLint, `tsc`, Android+iOS bundle export |
+| CI / `Unit tests`, `Integration tests`, `Coverage gates` | ubuntu-latest | Jest suites |
+| E2E Android / `Android E2E smoke` | ubuntu-latest (KVM emulator, API level 34) | Checks out the API (`dev` by default), runs it with PostGIS, builds a release APK, runs Maestro; records app and API revisions in the job summary |
+| E2E iOS / `iOS E2E smoke` | macos-latest | Same with Homebrew PostGIS and the iOS simulator; runs for native-configuration changes, on `dev` and on demand (`workflow_dispatch`) |
+
+Only standard runners and included artifact storage are used (diagnostics kept 3 days, only on failure).
+
+## Not yet done for step 1
+
+- Generated API client from the OpenAPI artifact (only health exists today).
+- Google/Apple client IDs, signing fingerprints, APNs/FCM and Geoapify keys (provisioning, step 1/2).
+- Staging API hostname (Vercel) for internal builds and physical devices outside the LAN.
+- Required status checks in the GitHub rulesets once the jobs above pass on `dev`.
