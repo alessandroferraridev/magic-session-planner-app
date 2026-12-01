@@ -54,7 +54,10 @@ jobs:
       - name: Start PostgreSQL with PostGIS
         run: |
           brew install postgis
-          PG_FORMULA=$(brew deps postgis | grep -E '^postgresql@[0-9]+$' | sort -V | tail -1)
+          brew deps --direct postgis
+          PG_FORMULA=$(brew deps --direct postgis | grep -oE 'postgresql@[0-9]+' | sort -V | tail -1)
+          PG_FORMULA=${PG_FORMULA:-postgresql@18}
+          brew install "$PG_FORMULA"
           echo "Using $PG_FORMULA"
           brew services start "$PG_FORMULA"
           PG_BIN="$(brew --prefix "$PG_FORMULA")/bin"
