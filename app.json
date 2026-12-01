@@ -29,10 +29,6 @@
       },
       "predictiveBackGestureEnabled": false
     },
-    "locales": {
-      "en": "./src/i18n/native/en.json",
-      "it": "./src/i18n/native/it.json"
-    },
     "plugins": [
       "expo-router",
       "expo-localization",
