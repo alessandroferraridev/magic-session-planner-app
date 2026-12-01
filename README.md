@@ -11,7 +11,7 @@ Start with the [shared development plan](../magic-session-planner-docs/README.md
 | Framework | Expo SDK 58 (React Native 0.88, React 19.3), TypeScript strict, Expo Router, ESLint (`eslint-config-expo`), Prettier |
 | Variants | `app.config.ts`: `APP_VARIANT=staging` (default) → `com.alessandroferraridev.magicsessionplanner.staging`, scheme `magicsessionplanner-staging`; `production` → base identifiers. Cleartext HTTP allowed only in staging builds (local/emulator test API) |
 | Server state | TanStack Query with no polling, no automatic retry, no refetch on focus/reconnect |
-| API access | `src/api`: fetch client with 10 s timeout and typed errors (`configuration`, `network`, `timeout`, `http`, `invalid-response`); readiness contract mirrors the API OpenAPI `ReadinessDto` |
+| API access | `src/api`: fetch client with 10 s timeout and typed errors (`configuration`, `network`, `timeout`, `http`, `invalid-response`); types generated from the API OpenAPI document into `src/api/generated/openapi.ts` (`npm run api:generate`), with runtime guards on responses |
 | Localization | i18next/react-i18next, English and Italian catalogs (`src/i18n/resources.ts`), device language detection with English fallback, explicit persisted language setting (expo-secure-store), locale-aware time formatting |
 | UI | Theme tokens (light/dark, AA contrast), accessible shared `Button` (role, busy/disabled state, 48 dp target), language `radiogroup` |
 | Screen | `ApiStatusScreen` queries `GET /health/ready` once on entry and shows loading, connected / database-not-ready / pending-migration, or an error with an explicit retry; status is announced to screen readers |
@@ -46,6 +46,7 @@ npm run ios             # expo run:ios (macOS only)
 | Android emulator | unset (development default `http://10.0.2.2:3000`) |
 | iOS simulator | unset (development default `http://localhost:3000`) |
 | Physical device (same Wi-Fi) | `http://<computer LAN IP>:3000`, e.g. `http://192.168.1.20:3000`; allow inbound TCP 3000 in the computer firewall |
+| Staging API (Vercel, Frankfurt) | `https://msp-api-staging.vercel.app` (works from any network) |
 | Release/test build | always set explicitly; the screen shows a configuration error otherwise |
 
 `EXPO_PUBLIC_*` values are embedded in the bundle at build time: never put secrets there. Restart Metro after changing `.env`.
@@ -55,6 +56,7 @@ npm run ios             # expo run:ios (macOS only)
 | Command | Purpose |
 | --- | --- |
 | `npm run lint` / `format:check` / `typecheck` | Static checks |
+| `npm run api:generate` | Regenerates `src/api/generated/openapi.ts` from `OPENAPI_SOURCE` (default `../magic-session-planner-api/openapi/openapi.json`, produced there by `npm run openapi:export`; a URL such as `https://msp-api-staging.vercel.app/docs-json` also works). Commit the result |
 | `npm run build:validate` | Exports the Android and iOS JavaScript bundles (no native SDK needed) |
 | `npm run test:unit` | `test/unit`: env resolution, HTTP client, readiness parsing, i18n catalogs/language selection, shared controls, query defaults |
 | `npm run test:integration` | `test/integration`: status screen with providers, query cache, i18n and a controlled `fetch` (loading, success, DB down, pending migrations, errors, explicit retry, no polling, language switch) |
@@ -88,14 +90,12 @@ iOS (macOS only):
 | --- | --- | --- |
 | CI / `Lint, typecheck, bundle` | ubuntu-latest | `expo install --check`, Prettier, ESLint, `tsc`, Android+iOS bundle export |
 | CI / `Unit tests`, `Integration tests`, `Coverage gates` | ubuntu-latest | Jest suites |
-| E2E Android / `Android E2E smoke` | ubuntu-latest (KVM emulator, API level 34) | Checks out the API (`dev` by default), runs it with PostGIS, builds a release APK, runs Maestro; records app and API revisions in the job summary |
+| E2E Android / `Android E2E smoke` | ubuntu-latest (KVM emulator, API level 34) | Checks out the API (`dev` by default), runs it with PostGIS 18, fails if the committed generated client differs from that API's OpenAPI export, builds a release APK, runs Maestro; records app and API revisions in the job summary |
 | E2E iOS / `iOS E2E smoke` | macos-latest | Same with Homebrew PostGIS and the iOS simulator; runs for native-configuration changes, on `dev` and on demand (`workflow_dispatch`) |
 
 Only standard runners and included artifact storage are used (diagnostics kept 3 days, only on failure).
 
 ## Not yet done for step 1
 
-- Generated API client from the OpenAPI artifact (only health exists today).
 - Google/Apple client IDs, signing fingerprints, APNs/FCM and Geoapify keys (provisioning, step 1/2).
-- Staging API hostname (Vercel) for internal builds and physical devices outside the LAN.
 - Required status checks in the GitHub rulesets once the jobs above pass on `dev`.
