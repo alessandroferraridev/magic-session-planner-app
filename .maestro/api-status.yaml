@@ -1,0 +1,38 @@
+# Installed-app smoke flow against the real test API and database.
+# The build must embed EXPO_PUBLIC_API_BASE_URL pointing at that API.
+appId: ${APP_ID}
+env:
+  APP_ID: com.alessandroferraridev.magicsessionplanner.staging
+name: API status reaches the real database
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: readiness-summary
+    timeout: 60000
+- assertVisible:
+    id: database-status
+- assertVisible: "Everything is working|Tutto funziona"
+- assertNotVisible:
+    id: status-error
+
+# Explicit re-check issues a new request and returns to the same state.
+- tapOn:
+    id: retry-button
+- extendedWaitUntil:
+    visible:
+      id: readiness-summary
+    timeout: 30000
+
+# Language switch applies immediately without another request.
+- tapOn:
+    id: language-it
+- assertVisible: "Tutto funziona"
+- assertVisible: "Connessione al server"
+- tapOn:
+    id: language-en
+- assertVisible: "Everything is working"
+- takeScreenshot: api-status-connected

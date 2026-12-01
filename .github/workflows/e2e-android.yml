@@ -1,0 +1,133 @@
+name: E2E Android
+
+# Installed-app smoke against the real API and a PostGIS database.
+# The API revision comes from the API repository (default: dev) and is
+# recorded in the job summary together with the app revision.
+on:
+  pull_request:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+    inputs:
+      api_ref:
+        description: API repository ref to test against
+        default: dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  API_REF: ${{ inputs.api_ref || 'dev' }}
+  DATABASE_URL: postgres://msp:msp_ci_only@localhost:5432/msp_e2e
+
+jobs:
+  android:
+    name: Android E2E smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      db:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: msp
+          POSTGRES_PASSWORD: msp_ci_only
+          POSTGRES_DB: msp_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U msp -d msp_e2e"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: alessandroferraridev/magic-session-planner-api
+          ref: ${{ env.API_REF }}
+          path: .api
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            .api/package-lock.json
+
+      - name: Start test API
+        working-directory: .api
+        env:
+          APP_ENV: test
+          LOG_LEVEL: warn
+        run: |
+          npm ci
+          npm run build
+          npm run migration:run
+          nohup node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:3000/health/ready && break
+            sleep 1
+          done
+          curl -fsS http://localhost:3000/health/ready
+          {
+            echo "### Revisions"
+            echo "- App: \`$GITHUB_SHA\`"
+            echo "- API: \`$(git rev-parse HEAD)\` ($API_REF)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/dev' }}
+
+      - name: Build release APK for the emulator
+        env:
+          APP_VARIANT: staging
+          # The emulator reaches the runner's localhost through 10.0.2.2.
+          EXPO_PUBLIC_API_BASE_URL: http://10.0.2.2:3000
+        run: |
+          npm ci
+          npx expo prebuild --platform android --no-install
+          cd android
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Maestro on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb install -r android/app/build/outputs/apk/release/app-release.apk
+            npm run test:e2e:android -- --format junit --output "$RUNNER_TEMP/maestro-report.xml" --debug-output "$RUNNER_TEMP/maestro"
+
+      - name: Upload diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-android-diagnostics
+          path: |
+            ${{ runner.temp }}/maestro
+            ${{ runner.temp }}/maestro-report.xml
+            ${{ runner.temp }}/api.log
+          retention-days: 3

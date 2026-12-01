@@ -1,0 +1,130 @@
+name: E2E iOS
+
+# iOS simulator smoke against the real API. Runs on the standard macOS
+# runner (free for public repositories). macOS runners have no Docker, so
+# PostgreSQL/PostGIS come from Homebrew. Per the testing strategy it runs
+# for native-configuration changes, on dev, and on demand.
+on:
+  pull_request:
+    paths:
+      - app.json
+      - app.config.ts
+      - package.json
+      - package-lock.json
+      - .maestro/**
+      - .github/workflows/e2e-ios.yml
+  push:
+    branches: [dev]
+  workflow_dispatch:
+    inputs:
+      api_ref:
+        description: API repository ref to test against
+        default: dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  API_REF: ${{ inputs.api_ref || 'dev' }}
+
+jobs:
+  ios:
+    name: iOS E2E smoke
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: alessandroferraridev/magic-session-planner-api
+          ref: ${{ env.API_REF }}
+          path: .api
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            .api/package-lock.json
+
+      - name: Start PostgreSQL with PostGIS
+        run: |
+          brew install postgis
+          PG_FORMULA=$(brew deps postgis | grep -E '^postgresql@[0-9]+$' | sort -V | tail -1)
+          echo "Using $PG_FORMULA"
+          brew services start "$PG_FORMULA"
+          PG_BIN="$(brew --prefix "$PG_FORMULA")/bin"
+          for i in $(seq 1 30); do "$PG_BIN/pg_isready" -h localhost && break; sleep 1; done
+          "$PG_BIN/createdb" -h localhost msp_e2e
+          echo "DATABASE_URL=postgres://$(whoami)@localhost:5432/msp_e2e" >> "$GITHUB_ENV"
+
+      - name: Start test API
+        working-directory: .api
+        env:
+          APP_ENV: test
+          LOG_LEVEL: warn
+        run: |
+          npm ci
+          npm run build
+          npm run migration:run
+          nohup node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:3000/health/ready && break
+            sleep 1
+          done
+          curl -fsS http://localhost:3000/health/ready
+          {
+            echo "### Revisions"
+            echo "- App: \`$GITHUB_SHA\`"
+            echo "- API: \`$(git rev-parse HEAD)\` ($API_REF)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build simulator app (Release, unsigned)
+        env:
+          APP_VARIANT: staging
+          EXPO_PUBLIC_API_BASE_URL: http://localhost:3000
+        run: |
+          npm ci
+          npx expo prebuild --platform ios
+          WORKSPACE=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" \
+            -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tail -50
+          APP_PATH=$(find build/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
+          echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
+
+      - name: Boot simulator and install
+        run: |
+          UDID=$(xcrun simctl list devices available -j | node -e '
+            const d = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
+            const all = Object.entries(d).filter(([r]) => r.includes("iOS")).flatMap(([, v]) => v);
+            const phone = all.reverse().find((x) => x.name.startsWith("iPhone"));
+            process.stdout.write(phone.udid);')
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP_PATH"
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run Maestro
+        run: npm run test:e2e:ios -- --format junit --output "$RUNNER_TEMP/maestro-report.xml" --debug-output "$RUNNER_TEMP/maestro"
+
+      - name: Upload diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-ios-diagnostics
+          path: |
+            ${{ runner.temp }}/maestro
+            ${{ runner.temp }}/maestro-report.xml
+            ${{ runner.temp }}/api.log
+          retention-days: 3
