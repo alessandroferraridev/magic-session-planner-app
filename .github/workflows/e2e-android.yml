@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 60
     services:
       db:
-        image: postgis/postgis:17-3.5
+        image: postgis/postgis:18-3.6
         env:
           POSTGRES_USER: msp
           POSTGRES_PASSWORD: msp_ci_only
@@ -79,6 +79,16 @@ jobs:
             echo "- API: \`$(git rev-parse HEAD)\` ($API_REF)"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Generated API client matches the tested API
+        run: |
+          (cd .api && npm run openapi:export)
+          npm ci
+          OPENAPI_SOURCE=.api/openapi/openapi.json npm run api:generate
+          git diff --exit-code -- src/api/generated || {
+            echo "::error::src/api/generated is out of date; run npm run api:generate against the API revision above";
+            exit 1;
+          }
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -93,7 +103,6 @@ jobs:
           # The emulator reaches the runner's localhost through 10.0.2.2.
           EXPO_PUBLIC_API_BASE_URL: http://10.0.2.2:3000
         run: |
-          npm ci
           npx expo prebuild --platform android --no-install
           cd android
           ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
