@@ -1,3 +1,5 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MIN_TOUCH_TARGET, radius, spacing, typography, useColors } from '@/theme/tokens';
 
@@ -20,20 +22,22 @@ export function Checkbox({
       accessibilityLabel={label}
       accessibilityState={{ checked }}
       onPress={() => onChange(!checked)}
-      style={styles.checkRow}
+      style={({ pressed }) => [styles.checkRow, { opacity: pressed ? 0.7 : 1 }]}
     >
       <View
         style={[
           styles.box,
           {
-            borderColor: colors.primary,
-            backgroundColor: checked ? colors.primary : 'transparent',
+            borderColor: checked ? colors.primary : colors.borderStrong,
+            backgroundColor: checked ? colors.primary : colors.surface,
           },
         ]}
       >
-        {checked ? <Text style={[styles.tick, { color: colors.onPrimary }]}>✓</Text> : null}
+        {checked ? (
+          <MaterialCommunityIcons name="check-bold" size={18} color={colors.onPrimary} />
+        ) : null}
       </View>
-      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+      <Text style={[styles.checkLabel, { color: colors.text }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -60,9 +64,11 @@ export function TextField({
   autoCapitalize?: 'none' | 'sentences' | 'words';
 }) {
   const colors = useColors();
+  const [focused, setFocused] = useState(false);
+  const borderColor = error ? colors.danger : focused ? colors.primary : colors.borderStrong;
   return (
     <View style={styles.field}>
-      <Text nativeID={`${testID}-label`} style={[styles.label, { color: colors.text }]}>
+      <Text nativeID={`${testID}-label`} style={[styles.fieldLabel, { color: colors.text }]}>
         {label}
       </Text>
       <TextInput
@@ -72,13 +78,18 @@ export function TextField({
         accessibilityLabelledBy={`${testID}-label`}
         value={value}
         onChangeText={onChangeText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         autoCapitalize={autoCapitalize}
         autoCorrect={false}
         maxLength={maxLength}
         multiline={multiline}
+        placeholderTextColor={colors.textMuted}
+        selectionColor={colors.primary}
         style={[
           styles.input,
-          { color: colors.text, borderColor: error ? colors.danger : colors.border },
+          multiline ? styles.multiline : null,
+          { color: colors.text, backgroundColor: colors.surface, borderColor },
         ]}
       />
       {hint ? <Text style={[styles.hint, { color: colors.textMuted }]}>{hint}</Text> : null}
@@ -106,15 +117,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tick: { fontSize: 18, fontWeight: '700' },
-  label: { ...typography.body, flexShrink: 1 },
-  field: { gap: spacing.xs },
+  checkLabel: { ...typography.body, flexShrink: 1 },
+  field: { gap: spacing.xs + spacing.xxs },
+  fieldLabel: typography.label,
   input: {
     ...typography.body,
-    minHeight: MIN_TOUCH_TARGET,
-    borderWidth: 2,
+    minHeight: 52,
+    borderWidth: 1.5,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
+  multiline: { minHeight: 96, textAlignVertical: 'top', paddingTop: spacing.sm + spacing.xs },
   hint: typography.caption,
 });

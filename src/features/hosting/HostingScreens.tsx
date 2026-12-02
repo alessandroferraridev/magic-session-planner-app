@@ -1,16 +1,31 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 import { createHostingApi, uuidV7, type AddressCandidate, type Session } from '@/api/hosting-api';
 import { useAuth } from '@/auth/AuthProvider';
-import { Button } from '@/components/Button';
+import { Button, type IconName } from '@/components/Button';
+import {
+  Badge,
+  Body,
+  Card,
+  EmptyState,
+  IconTile,
+  InfoRow,
+  ListRow,
+  Loading,
+  Notice,
+  Screen,
+  ScreenTitle,
+  SeatMeter,
+  SectionTitle,
+  type Tone,
+} from '@/components/ui';
 import { Choice, Stepper } from '@/components/Choice';
 import { Checkbox, TextField } from '@/components/FormControls';
 import { apiBaseUrl } from '@/config/env';
-import { MIN_TOUCH_TARGET, radius, spacing, typography, useColors } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import {
   DEFAULT_SETUP,
   buildSelection,
@@ -44,74 +59,26 @@ const useLanguage = (): 'en' | 'it' => {
   return i18n.language === 'it' ? 'it' : 'en';
 };
 
-function Screen({ children, testID }: { children: React.ReactNode; testID: string }) {
-  const colors = useColors();
-  return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
-      <ScrollView
-        testID={testID}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
-        {children}
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-function Title({ children }: { children: string }) {
-  const colors = useColors();
-  return (
-    <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-      {children}
-    </Text>
-  );
-}
-
-function Body({ children, muted, testID }: { children: string; muted?: boolean; testID?: string }) {
-  const colors = useColors();
-  return (
-    <Text testID={testID} style={[styles.body, { color: muted ? colors.textMuted : colors.text }]}>
-      {children}
-    </Text>
-  );
+function Title({ children, subtitle }: { children: string; subtitle?: string }) {
+  return <ScreenTitle title={children} subtitle={subtitle} />;
 }
 
 function ErrorText({ message }: { message: string | null }) {
-  const colors = useColors();
-  if (!message) return null;
-  return (
-    <Text accessibilityRole="alert" style={[styles.body, { color: colors.danger }]}>
-      {message}
-    </Text>
-  );
+  return <Notice message={message} />;
 }
 
-function Row({
-  label,
-  onPress,
-  selected,
-  testID,
-}: {
-  label: string;
-  onPress: () => void;
-  selected?: boolean;
-  testID?: string;
-}) {
-  const colors = useColors();
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: !!selected }}
-      onPress={onPress}
-      style={[styles.row, { borderColor: selected ? colors.primary : colors.border }]}
-    >
-      <Text style={[styles.body, { color: colors.text }]}>{label}</Text>
-    </Pressable>
-  );
-}
+const LIFECYCLE_TONE: Record<string, Tone> = {
+  draft: 'warning',
+  published: 'success',
+  cancelled: 'danger',
+  completed: 'neutral',
+};
+const LIFECYCLE_ICON: Record<string, IconName> = {
+  draft: 'pencil-outline',
+  published: 'check-circle-outline',
+  cancelled: 'close-circle-outline',
+  completed: 'flag-checkered',
+};
 
 /** Saved venues and the add-venue flow (address lookup → name → save). */
 export function VenuesScreen() {
@@ -163,54 +130,67 @@ export function VenuesScreen() {
   });
 
   return (
-    <Screen testID="venues-screen">
-      <Title>{t('hosting.venues.title')}</Title>
-      <Body muted>{t('hosting.venues.intro')}</Body>
-      {venues.isPending ? <ActivityIndicator /> : null}
-      {venues.data?.length === 0 ? <Body muted>{t('hosting.venues.empty')}</Body> : null}
+    <Screen testID="venues-screen" back>
+      <Title subtitle={t('hosting.venues.intro')}>{t('hosting.venues.title')}</Title>
+      {venues.isPending ? <Loading /> : null}
+      {venues.data?.length === 0 ? (
+        <EmptyState icon="map-marker-off-outline" message={t('hosting.venues.empty')} />
+      ) : null}
       {venues.data?.map((venue) => (
-        <View key={venue.id} testID="venue-item" style={styles.card}>
-          <Body>{venue.name}</Body>
-          <Body muted>
-            {`${t('hosting.venues.city', { city: venue.city.name })} · ${t(
-              venue.category === 'public_space'
-                ? 'hosting.venues.publicSpace'
-                : 'hosting.venues.privateHome',
-            )}`}
-          </Body>
-        </View>
+        <Card key={venue.id} testID="venue-item" style={styles.venueCard}>
+          <IconTile
+            icon={venue.category === 'public_space' ? 'storefront-outline' : 'home-outline'}
+            tone={venue.category === 'public_space' ? 'primary' : 'accent'}
+          />
+          <View style={styles.flex}>
+            <Body strong>{venue.name}</Body>
+            <Body muted>
+              {`${t('hosting.venues.city', { city: venue.city.name })} · ${t(
+                venue.category === 'public_space'
+                  ? 'hosting.venues.publicSpace'
+                  : 'hosting.venues.privateHome',
+              )}`}
+            </Body>
+          </View>
+        </Card>
       ))}
 
-      <Title>{t('hosting.venues.add')}</Title>
-      <TextField
-        testID="venue-address"
-        label={t('hosting.venues.searchLabel')}
-        hint={t('hosting.venues.searchHint')}
-        value={query}
-        onChangeText={setQuery}
-        maxLength={200}
-        autoCapitalize="sentences"
-      />
-      <Button
-        testID="venue-search"
-        variant="secondary"
-        label={t('hosting.venues.search')}
-        busy={search.isPending}
-        disabled={query.trim().length < 3}
-        onPress={() => search.mutate()}
-      />
-      {results?.length === 0 ? <Body muted>{t('hosting.venues.noResults')}</Body> : null}
+      <SectionTitle icon="map-marker-plus-outline">{t('hosting.venues.add')}</SectionTitle>
+      <Card>
+        <TextField
+          testID="venue-address"
+          label={t('hosting.venues.searchLabel')}
+          hint={t('hosting.venues.searchHint')}
+          value={query}
+          onChangeText={setQuery}
+          maxLength={200}
+          autoCapitalize="sentences"
+        />
+        <Button
+          testID="venue-search"
+          variant="secondary"
+          icon="magnify"
+          label={t('hosting.venues.search')}
+          busy={search.isPending}
+          disabled={query.trim().length < 3}
+          onPress={() => search.mutate()}
+        />
+      </Card>
+      {results?.length === 0 ? (
+        <Notice tone="neutral" message={t('hosting.venues.noResults')} />
+      ) : null}
       {results?.map((candidate, index) => (
-        <Row
+        <ListRow
           key={`${candidate.address}-${index}`}
           testID={`venue-result-${index}`}
-          label={candidate.address}
+          icon="map-marker-outline"
+          title={candidate.address}
           selected={picked === candidate}
           onPress={() => setPicked(candidate)}
         />
       ))}
       {picked ? (
-        <>
+        <Card>
           <TextField
             testID="venue-name"
             label={t('hosting.venues.nameLabel')}
@@ -230,12 +210,13 @@ export function VenuesScreen() {
           />
           <Button
             testID="venue-save"
+            icon="content-save-outline"
             label={t('hosting.venues.save')}
             busy={save.isPending}
             disabled={name.trim().length < 2}
             onPress={() => save.mutate(picked)}
           />
-        </>
+        </Card>
       ) : null}
       <ErrorText message={error} />
     </Screen>
@@ -335,112 +316,137 @@ export function HostSessionScreen() {
 
   if (venues.isPending || catalogue.isPending) {
     return (
-      <Screen testID="host-screen">
-        <ActivityIndicator />
+      <Screen testID="host-screen" back>
+        <Loading />
       </Screen>
     );
   }
 
-  return (
-    <Screen testID="host-screen">
-      <Title>{t('hosting.host.title')}</Title>
-      {venues.data?.length ? (
-        <Choice
-          testID="host-venue"
-          label={t('hosting.host.venue')}
-          value={selectedVenue ?? ''}
-          onChange={edit(setVenueId)}
-          options={venues.data.map((v) => ({ value: v.id, label: `${v.name} (${v.city.name})` }))}
-        />
-      ) : (
-        <>
-          <Body muted>{t('hosting.host.noVenues')}</Body>
-          <Link href="/venues" testID="host-add-venue" style={styles.link}>
-            {t('hosting.venues.add')}
-          </Link>
-        </>
-      )}
-      <TextField
-        testID="host-title"
-        label={t('hosting.host.gameTitle')}
-        hint={t('hosting.host.gameTitleHint')}
-        value={title}
-        onChangeText={edit(setTitle)}
-        autoCapitalize="sentences"
-      />
-      <TextField
-        testID="host-description"
-        label={t('hosting.host.description')}
-        value={description}
-        onChangeText={edit(setDescription)}
-        maxLength={2000}
-        multiline
-        autoCapitalize="sentences"
-      />
-      <Choice
-        testID="host-language"
-        label={t('hosting.host.language')}
-        value={playLanguage}
-        onChange={edit(setPlayLanguage)}
-        options={[
-          { value: 'it', label: t('languages.it') },
-          { value: 'en', label: t('languages.en') },
-        ]}
-      />
-      <TextField
-        testID="host-date"
-        label={t('hosting.host.date')}
-        hint={t('hosting.host.dateHint')}
-        value={date}
-        onChangeText={edit(setDate)}
-        maxLength={10}
-        autoCapitalize="none"
-      />
-      <TextField
-        testID="host-time"
-        label={t('hosting.host.time')}
-        hint={t('hosting.host.timeHint')}
-        value={time}
-        onChangeText={edit(setTime)}
-        maxLength={5}
-        autoCapitalize="none"
-      />
-      <Stepper
-        testID="host-duration"
-        label={t('hosting.host.duration', { hours: duration })}
-        value={duration}
-        min={1}
-        max={24}
-        onChange={edit(setDuration)}
-      />
-      <Stepper
-        testID="host-capacity"
-        label={t('hosting.host.capacity', { count: capacity })}
-        value={capacity}
-        min={1}
-        max={16}
-        onChange={edit(setCapacity)}
-      />
-      <Body muted>{t('hosting.host.capacityHint')}</Body>
-      <Checkbox
-        testID="host-plays"
-        label={t('hosting.host.hostPlays')}
-        checked={hostPlays}
-        onChange={edit(setHostPlays)}
-      />
+  const openSeats = Math.max(0, capacity - (hostPlays ? 1 : 0));
 
-      <Title>{t('hosting.host.format')}</Title>
+  return (
+    <Screen testID="host-screen" back>
+      <Title>{t('hosting.host.title')}</Title>
+
+      <SectionTitle icon="map-marker-outline">{t('hosting.host.sectionWhen')}</SectionTitle>
+      <Card>
+        {venues.data?.length ? (
+          <Choice
+            testID="host-venue"
+            label={t('hosting.host.venue')}
+            value={selectedVenue ?? ''}
+            onChange={edit(setVenueId)}
+            options={venues.data.map((v) => ({ value: v.id, label: `${v.name} (${v.city.name})` }))}
+          />
+        ) : (
+          <>
+            <Notice tone="warning" message={t('hosting.host.noVenues')} />
+            <ListRow
+              href="/venues"
+              testID="host-add-venue"
+              icon="map-marker-plus-outline"
+              title={t('hosting.venues.add')}
+            />
+          </>
+        )}
+        <TextField
+          testID="host-title"
+          label={t('hosting.host.gameTitle')}
+          hint={t('hosting.host.gameTitleHint')}
+          value={title}
+          onChangeText={edit(setTitle)}
+          autoCapitalize="sentences"
+        />
+        <TextField
+          testID="host-description"
+          label={t('hosting.host.description')}
+          value={description}
+          onChangeText={edit(setDescription)}
+          maxLength={2000}
+          multiline
+          autoCapitalize="sentences"
+        />
+        <Choice
+          testID="host-language"
+          label={t('hosting.host.language')}
+          value={playLanguage}
+          onChange={edit(setPlayLanguage)}
+          options={[
+            { value: 'it', label: t('languages.it') },
+            { value: 'en', label: t('languages.en') },
+          ]}
+        />
+        <View style={styles.pair}>
+          <View style={styles.flex}>
+            <TextField
+              testID="host-date"
+              label={t('hosting.host.date')}
+              hint={t('hosting.host.dateHint')}
+              value={date}
+              onChangeText={edit(setDate)}
+              maxLength={10}
+              autoCapitalize="none"
+            />
+          </View>
+          <View style={styles.flex}>
+            <TextField
+              testID="host-time"
+              label={t('hosting.host.time')}
+              hint={t('hosting.host.timeHint')}
+              value={time}
+              onChangeText={edit(setTime)}
+              maxLength={5}
+              autoCapitalize="none"
+            />
+          </View>
+        </View>
+        <Stepper
+          testID="host-duration"
+          label={t('hosting.host.duration', { hours: duration })}
+          value={duration}
+          min={1}
+          max={24}
+          onChange={edit(setDuration)}
+        />
+      </Card>
+
+      <SectionTitle icon="account-group-outline">{t('hosting.host.sectionPlayers')}</SectionTitle>
+      <Card>
+        <Stepper
+          testID="host-capacity"
+          label={t('hosting.host.capacity', { count: capacity })}
+          value={capacity}
+          min={1}
+          max={16}
+          onChange={edit(setCapacity)}
+        />
+        <Body muted>{t('hosting.host.capacityHint')}</Body>
+        <Checkbox
+          testID="host-plays"
+          label={t('hosting.host.hostPlays')}
+          checked={hostPlays}
+          onChange={edit(setHostPlays)}
+        />
+      </Card>
+
+      <SectionTitle icon="cards-outline">{t('hosting.host.format')}</SectionTitle>
       {choice ? (
-        <>
-          <Body testID="format-selected">
-            {t('hosting.host.formatSelected', {
-              format: choice.definition.label[language],
-              profile: choice.profile.label[language],
-            })}
-          </Body>
+        <Card>
+          <View style={styles.selected}>
+            <IconTile icon="cards-playing-outline" tone="accent" />
+            <View style={styles.flex}>
+              <Body testID="format-selected" strong>
+                {t('hosting.host.formatSelected', {
+                  format: choice.definition.label[language],
+                  profile: choice.profile.label[language],
+                })}
+              </Body>
+            </View>
+          </View>
           <Button
             testID="format-change"
-            variant="secondary"
+            variant="ghost"
+            icon="swap-horizontal"
             label={t('hosting.host.formatChange')}
             onPress={() => edit(setChoice)(null)}
           />
@@ -510,22 +516,25 @@ export function HostSessionScreen() {
           {plan && !plan.ok ? (
             <ErrorText message={t(`hosting.host.planError.${plan.reason}`)} />
           ) : null}
-        </>
+        </Card>
       ) : (
         <>
-          <TextField
-            testID="format-search"
-            label={t('hosting.host.formatSearch')}
-            hint={t('hosting.host.formatHint')}
-            value={formatQuery}
-            onChangeText={setFormatQuery}
-            autoCapitalize="none"
-          />
+          <Card>
+            <TextField
+              testID="format-search"
+              label={t('hosting.host.formatSearch')}
+              hint={t('hosting.host.formatHint')}
+              value={formatQuery}
+              onChangeText={setFormatQuery}
+              autoCapitalize="none"
+            />
+          </Card>
           {matches.map((m) => (
-            <Row
+            <ListRow
               key={`${m.definition.code}/${m.profile.code}`}
               testID={`format-option-${m.profile.code}`}
-              label={`${m.definition.label[language]} · ${m.profile.label[language]}`}
+              icon="cards-outline"
+              title={`${m.definition.label[language]} · ${m.profile.label[language]}`}
               onPress={() => edit(setChoice)(m)}
             />
           ))}
@@ -533,16 +542,22 @@ export function HostSessionScreen() {
         </>
       )}
 
-      <Body testID="seats-preview" muted>
-        {t('hosting.host.seatsPreview', { count: Math.max(0, capacity - (hostPlays ? 1 : 0)) })}
-      </Body>
-      <Button
-        testID="host-create"
-        label={t('hosting.host.create')}
-        busy={create.isPending}
-        disabled={!choice || !selectedVenue || title.trim().length < 3}
-        onPress={() => create.mutate()}
-      />
+      <Card tone="primary">
+        <SeatMeter
+          testID="seats-preview"
+          available={openSeats}
+          capacity={capacity}
+          label={t('hosting.host.seatsPreview', { count: openSeats })}
+        />
+        <Button
+          testID="host-create"
+          icon="check"
+          label={t('hosting.host.create')}
+          busy={create.isPending}
+          disabled={!choice || !selectedVenue || title.trim().length < 3}
+          onPress={() => create.mutate()}
+        />
+      </Card>
       <ErrorText message={error} />
     </Screen>
   );
@@ -609,15 +624,15 @@ export function SessionScreen({ id }: { id: string }) {
 
   if (session.isPending)
     return (
-      <Screen testID="session-screen">
-        <ActivityIndicator />
+      <Screen testID="session-screen" back>
+        <Loading />
       </Screen>
     );
   if (!session.data)
     return (
-      <Screen testID="session-screen">
+      <Screen testID="session-screen" back>
         <ErrorText message={hostingErrorMessage(session.error, t)} />
-        <Button label={t('actions.retry')} onPress={() => session.refetch()} />
+        <Button icon="refresh" label={t('actions.retry')} onPress={() => session.refetch()} />
       </Screen>
     );
 
@@ -629,43 +644,64 @@ export function SessionScreen({ id }: { id: string }) {
   const formatLabel = s.format.customLabel ?? definition?.label[language] ?? s.format.formatCode;
 
   return (
-    <Screen testID="session-screen">
+    <Screen testID="session-screen" back>
       <Title>{s.title}</Title>
-      <Body testID="session-lifecycle" muted>
-        {t(`hosting.session.lifecycle.${s.lifecycle as 'draft'}`)}
-      </Body>
-      <Body testID="session-seats">
-        {t('hosting.session.seats', { available: s.availableSeats, capacity: s.capacity })}
-      </Body>
-      <Body muted>{t('hosting.session.confirmed', { count: s.confirmedPlayers })}</Body>
-      <Body>{t('hosting.session.when', { ...when, timezone: s.timezone })}</Body>
-      {s.city ? <Body>{t('hosting.session.city', { city: s.city.name })}</Body> : null}
-      {s.venue ? <Body>{t('hosting.session.venue', { venue: s.venue.name })}</Body> : null}
-      <Body>
-        {t('hosting.session.format', { format: formatLabel }) +
-          (s.format.targetBracket
-            ? ` · ${t('hosting.session.bracket', { value: s.format.targetBracket })}`
-            : '')}
-      </Body>
-      {s.groups.map((g) => (
-        <Body key={g.index} muted>
-          {t('hosting.session.groups', { index: g.index, assigned: g.assigned, size: g.size })}
-        </Body>
-      ))}
-      {s.description ? <Body>{s.description}</Body> : null}
-      <Body muted>{t('hosting.session.privacy')}</Body>
+      <Badge
+        testID="session-lifecycle"
+        tone={LIFECYCLE_TONE[s.lifecycle] ?? 'neutral'}
+        icon={LIFECYCLE_ICON[s.lifecycle]}
+        label={t(`hosting.session.lifecycle.${s.lifecycle as 'draft'}`)}
+      />
+      <Card>
+        <SeatMeter
+          testID="session-seats"
+          available={s.availableSeats}
+          capacity={s.capacity}
+          label={t('hosting.session.seats', { available: s.availableSeats, capacity: s.capacity })}
+        />
+        <Body muted>{t('hosting.session.confirmed', { count: s.confirmedPlayers })}</Body>
+        {s.groups.map((g) => (
+          <InfoRow key={g.index} icon="table-furniture" muted>
+            {t('hosting.session.groups', { index: g.index, assigned: g.assigned, size: g.size })}
+          </InfoRow>
+        ))}
+      </Card>
+      <Card>
+        <InfoRow icon="calendar-clock">
+          {t('hosting.session.when', { ...when, timezone: s.timezone })}
+        </InfoRow>
+        {s.city ? (
+          <InfoRow icon="city-variant-outline">
+            {t('hosting.session.city', { city: s.city.name })}
+          </InfoRow>
+        ) : null}
+        {s.venue ? (
+          <InfoRow icon="storefront-outline">
+            {t('hosting.session.venue', { venue: s.venue.name })}
+          </InfoRow>
+        ) : null}
+        <InfoRow icon="cards-outline">
+          {t('hosting.session.format', { format: formatLabel }) +
+            (s.format.targetBracket
+              ? ` · ${t('hosting.session.bracket', { value: s.format.targetBracket })}`
+              : '')}
+        </InfoRow>
+        {s.description ? <Body>{s.description}</Body> : null}
+      </Card>
+      <Notice tone="primary" message={t('hosting.session.privacy')} />
 
       {isHost ? (
-        <>
-          <Body testID="session-host-plays">
+        <Card>
+          <InfoRow icon={s.hostParticipates ? 'account-check-outline' : 'account-outline'}>
             {t(
               s.hostParticipates ? 'hosting.session.hostPlays' : 'hosting.session.hostDoesNotPlay',
             )}
-          </Body>
+          </InfoRow>
           {open ? (
             <Button
               testID="session-toggle-play"
               variant="secondary"
+              icon={s.hostParticipates ? 'account-minus-outline' : 'account-plus-outline'}
               label={t(
                 s.hostParticipates ? 'hosting.session.leavePlay' : 'hosting.session.joinPlay',
               )}
@@ -685,6 +721,7 @@ export function SessionScreen({ id }: { id: string }) {
               <Body muted>{t('hosting.session.publishNote')}</Body>
               <Button
                 testID="session-publish"
+                icon="publish"
                 label={t('hosting.session.publish')}
                 busy={act.isPending}
                 onPress={() =>
@@ -697,25 +734,27 @@ export function SessionScreen({ id }: { id: string }) {
             <>
               <Button
                 testID="session-show-address"
-                variant="secondary"
+                variant="ghost"
+                icon="map-marker-outline"
                 label={t('hosting.session.showAddress')}
                 onPress={() => setShowAddress(true)}
               />
               {location.data ? (
-                <Body testID="session-address">
+                <InfoRow testID="session-address" icon="map-marker">
                   {t('hosting.session.address', { address: location.data.address })}
-                </Body>
+                </InfoRow>
               ) : null}
               <Button
                 testID="session-cancel"
-                variant="secondary"
+                variant="danger"
+                icon="close-circle-outline"
                 label={t('hosting.session.cancel')}
                 busy={act.isPending}
                 onPress={() => act.mutate((token, current) => api.cancel(token, current.id))}
               />
             </>
           ) : null}
-        </>
+        </Card>
       ) : null}
       <ErrorText message={error} />
     </Screen>
@@ -726,50 +765,51 @@ export function SessionScreen({ id }: { id: string }) {
 export function HostedSessionsScreen() {
   const { t } = useTranslation();
   const { api, authorized } = useHosting();
-  const colors = useColors();
+  const router = useRouter();
   const mine = useQuery({
     queryKey: hostingKeys.mine,
     queryFn: () => authorized((token) => api.mySessions(token)),
   });
   return (
-    <Screen testID="hosted-screen">
+    <Screen testID="hosted-screen" back>
       <Title>{t('hosting.mine.title')}</Title>
-      {mine.isPending ? <ActivityIndicator /> : null}
+      {mine.isPending ? <Loading /> : null}
       {mine.error ? <ErrorText message={hostingErrorMessage(mine.error, t)} /> : null}
-      {mine.data?.length === 0 ? <Body muted>{t('hosting.mine.empty')}</Body> : null}
-      {mine.data?.map((s, index) => (
-        <Link
-          key={s.id}
-          href={`/sessions/${s.id}`}
-          testID={`hosted-session-${index}`}
-          style={[styles.row, { borderColor: colors.border, color: colors.text }]}
-        >
-          {`${s.title} · ${t(`hosting.session.lifecycle.${s.lifecycle as 'draft'}`)} · ${t(
-            'hosting.mine.seats',
-            { available: s.availableSeats, capacity: s.capacity },
-          )}`}
-        </Link>
-      ))}
-      <Link href="/host" testID="hosted-new" style={[styles.link, { color: colors.primary }]}>
-        {t('hosting.links.host')}
-      </Link>
+      {mine.data?.length === 0 ? (
+        <EmptyState icon="calendar-blank-outline" message={t('hosting.mine.empty')} />
+      ) : null}
+      {mine.data?.map((s, index) => {
+        const lifecycle = t(`hosting.session.lifecycle.${s.lifecycle as 'draft'}`);
+        const seats = t('hosting.mine.seats', {
+          available: s.availableSeats,
+          capacity: s.capacity,
+        });
+        return (
+          <ListRow
+            key={s.id}
+            href={`/sessions/${s.id}`}
+            testID={`hosted-session-${index}`}
+            icon={LIFECYCLE_ICON[s.lifecycle] ?? 'cards-outline'}
+            tone={LIFECYCLE_TONE[s.lifecycle] ?? 'neutral'}
+            title={s.title}
+            subtitle={`${lifecycle} · ${seats}`}
+            accessibilityLabel={`${s.title} · ${lifecycle} · ${seats}`}
+          />
+        );
+      })}
+      <Button
+        testID="hosted-new"
+        icon="plus"
+        label={t('hosting.links.host')}
+        onPress={() => router.push('/host')}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  content: { padding: spacing.lg, gap: spacing.md },
-  title: typography.title,
-  body: typography.body,
-  link: { ...typography.body, fontWeight: '600', paddingVertical: spacing.sm },
-  card: { gap: spacing.xs },
-  row: {
-    ...typography.body,
-    minHeight: MIN_TOUCH_TARGET,
-    borderWidth: 2,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    justifyContent: 'center',
-  },
+  flex: { flex: 1 },
+  pair: { flexDirection: 'row', gap: spacing.md },
+  selected: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  venueCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

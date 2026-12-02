@@ -1,7 +1,8 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MIN_TOUCH_TARGET, radius, spacing, typography, useColors } from '@/theme/tokens';
 
-/** Accessible single choice: a labelled radio group of chips. */
+/** Accessible single choice: a labelled radio group of pill chips. */
 export function Choice<T extends string>({
   label,
   options,
@@ -30,17 +31,22 @@ export function Choice<T extends string>({
               accessibilityLabel={option.label}
               accessibilityState={{ selected }}
               onPress={() => onChange(option.value)}
-              style={[
+              style={({ pressed }) => [
                 styles.chip,
                 {
-                  borderColor: colors.primary,
-                  backgroundColor: selected ? colors.primary : 'transparent',
+                  borderColor: selected ? colors.primary : colors.borderStrong,
+                  backgroundColor: selected
+                    ? colors.primary
+                    : pressed
+                      ? colors.surfaceMuted
+                      : colors.surface,
                 },
               ]}
             >
-              <Text
-                style={[styles.chipText, { color: selected ? colors.onPrimary : colors.primary }]}
-              >
+              {selected ? (
+                <MaterialCommunityIcons name="check" size={18} color={colors.onPrimary} />
+              ) : null}
+              <Text style={[styles.chipText, { color: selected ? colors.onPrimary : colors.text }]}>
                 {option.label}
               </Text>
             </Pressable>
@@ -79,15 +85,25 @@ export function Stepper({
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={() => onChange(next)}
-        style={[styles.step, { borderColor: colors.primary, opacity: disabled ? 0.4 : 1 }]}
+        style={({ pressed }) => [
+          styles.step,
+          {
+            backgroundColor: pressed ? colors.border : colors.primarySoft,
+            opacity: disabled ? 0.4 : 1,
+          },
+        ]}
       >
-        <Text style={[styles.chipText, { color: colors.primary }]}>{symbol}</Text>
+        <MaterialCommunityIcons
+          name={delta < 0 ? 'minus' : 'plus'}
+          size={22}
+          color={colors.onPrimarySoft}
+        />
       </Pressable>
     );
   };
   return (
     <View
-      style={styles.stepRow}
+      style={[styles.stepRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
       accessibilityRole="adjustable"
       accessibilityLabel={label}
       accessibilityValue={{ min, max, now: value }}
@@ -105,25 +121,33 @@ export function Stepper({
 }
 
 const styles = StyleSheet.create({
-  group: { gap: spacing.xs },
-  label: typography.body,
+  group: { gap: spacing.sm },
+  label: typography.label,
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
     minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: spacing.md,
-    borderWidth: 2,
-    borderRadius: radius.md,
-    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderRadius: radius.pill,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
-  chipText: { ...typography.body, fontWeight: '600' },
-  stepRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  chipText: typography.label,
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.xs + spacing.xxs,
+    borderWidth: 1,
+    borderRadius: radius.pill,
+  },
   step: {
     width: MIN_TOUCH_TARGET,
     height: MIN_TOUCH_TARGET,
-    borderWidth: 2,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepLabel: { ...typography.body, flex: 1 },
+  stepLabel: { ...typography.label, flex: 1, textAlign: 'center' },
 });

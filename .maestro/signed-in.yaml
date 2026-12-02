@@ -29,11 +29,20 @@ tags:
     id: display-name
 - inputText: "Jace"
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: adult-declaration
 - tapOn:
     id: adult-declaration
+- scrollUntilVisible:
+    element:
+      id: policy-acceptance
 - tapOn:
     id: policy-acceptance
 - takeScreenshot: guide-02-onboarding
+- scrollUntilVisible:
+    element:
+      id: onboarding-submit
 - tapOn:
     id: onboarding-submit
 
@@ -45,20 +54,24 @@ tags:
 - takeScreenshot: guide-03-home
 
 # Settings: sign-in methods and this device's session.
+- scrollUntilVisible:
+    element:
+      id: settings-link
 - tapOn:
     id: settings-link
 - extendedWaitUntil:
     visible:
       id: settings-screen
     timeout: 30000
-- extendedWaitUntil:
-    visible: ".*This device.*"
-    timeout: 30000
-- assertVisible:
-    id: linked-providers
-- assertVisible:
-    id: only-method
+- scrollUntilVisible:
+    element:
+      id: linked-providers
+- scrollUntilVisible:
+    element:
+      id: only-method
 - takeScreenshot: guide-04-settings
+- scrollUntilVisible:
+    element: ".*This device.*"
 - scrollUntilVisible:
     element:
       id: logout

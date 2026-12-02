@@ -17,6 +17,9 @@ tags:
 - assertVisible: "Continue with Google|Continua con Google"
 - assertNotVisible: ".*Apple.*"
 # Server status is reachable without signing in.
+- scrollUntilVisible:
+    element:
+      id: server-status-link
 - tapOn:
     id: server-status-link
 - extendedWaitUntil:
@@ -29,12 +32,16 @@ tags:
 - assertNotVisible:
     id: status-error
 # Sign-in methods come from GET /v1/auth/providers; Apple stays hidden.
-- assertVisible:
-    id: sign-in-methods
+- scrollUntilVisible:
+    element:
+      id: sign-in-methods
 - assertVisible: ".*Google.*"
 - assertNotVisible: ".*Apple.*"
 
 # Explicit re-check issues a new request and returns to the same state.
+- scrollUntilVisible:
+    element:
+      id: retry-button
 - tapOn:
     id: retry-button
 - extendedWaitUntil:
@@ -43,11 +50,23 @@ tags:
     timeout: 30000
 
 # Language switch applies immediately without another request.
+- scrollUntilVisible:
+    element:
+      id: language-it
 - tapOn:
     id: language-it
-- assertVisible: "Tutto funziona"
-- assertVisible: "Connessione al server"
+- scrollUntilVisible:
+    element: "Tutto funziona"
+    direction: UP
+- scrollUntilVisible:
+    element: "Connessione al server"
+    direction: UP
+- scrollUntilVisible:
+    element:
+      id: language-en
 - tapOn:
     id: language-en
-- assertVisible: "Everything is working"
+- scrollUntilVisible:
+    element: "Everything is working"
+    direction: UP
 - takeScreenshot: api-status-connected

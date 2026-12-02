@@ -1,20 +1,13 @@
 import { useEffect, useMemo } from 'react';
-import {
-  AccessibilityInfo,
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { AccessibilityInfo, ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Readiness } from '@/api/health';
 import { ApiError } from '@/api/http-client';
 import { Button } from '@/components/Button';
 import { LanguageSelector } from '@/components/LanguageSelector';
+import { Screen, ScreenTitle } from '@/components/ui';
 import { displayHost } from '@/config/env';
-import { radius, spacing, typography, useColors } from '@/theme/tokens';
+import { elevation, radius, spacing, typography, useColors } from '@/theme/tokens';
 import { useReadiness } from './use-readiness';
 import { PROVIDER_LABELS, useAuthProviders } from '@/auth/providers';
 
@@ -59,76 +52,71 @@ export function ApiStatusScreen({ apiBaseUrl }: ApiStatusScreenProps) {
     : null;
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={[styles.appTitle, { color: colors.textMuted }]}>{t('app.title')}</Text>
-        <Text
-          testID="status-title"
-          accessibilityRole="header"
-          style={[styles.title, { color: colors.text }]}
-        >
-          {t('status.title')}
-        </Text>
-        <Text style={[styles.body, { color: colors.textMuted }]}>{t('status.description')}</Text>
+    <Screen testID="status-screen" back>
+      <ScreenTitle
+        testID="status-title"
+        overline={t('app.title')}
+        title={t('status.title')}
+        subtitle={t('status.description')}
+      />
 
-        <View
-          testID="status-panel"
-          accessibilityLiveRegion="polite"
-          style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border }]}
-        >
-          {view === 'loading' ? (
-            <View
-              testID="status-loading"
-              style={styles.row}
-              accessible
-              accessibilityLabel={summary}
-            >
-              <ActivityIndicator color={colors.primary} />
-              <Text style={[styles.body, { color: colors.text }]}>{t('status.loading')}</Text>
-            </View>
-          ) : null}
+      <View
+        testID="status-panel"
+        accessibilityLiveRegion="polite"
+        style={[
+          styles.panel,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+          elevation(colors),
+        ]}
+      >
+        {view === 'loading' ? (
+          <View testID="status-loading" style={styles.row} accessible accessibilityLabel={summary}>
+            <ActivityIndicator color={colors.primary} />
+            <Text style={[styles.body, { color: colors.text }]}>{t('status.loading')}</Text>
+          </View>
+        ) : null}
 
-          {view === 'error' ? (
-            <View testID="status-error" accessible accessibilityRole="alert" style={styles.stack}>
-              <Text style={[styles.heading, { color: colors.danger }]}>
-                {t('status.errorTitle')}
-              </Text>
-              <Text style={[styles.body, { color: colors.text }]}>
-                {t(`status.errors.${errorKind}`)}
-              </Text>
-            </View>
-          ) : null}
-
-          {view === 'success' && data ? (
-            <ReadinessDetails readiness={data} signInMethods={signInMethods} />
-          ) : null}
-
-          {lastChecked && view !== 'loading' ? (
-            <Text style={[styles.caption, { color: colors.textMuted }]}>
-              {t('status.lastChecked', { time: lastChecked })}
+        {view === 'error' ? (
+          <View testID="status-error" accessible accessibilityRole="alert" style={styles.stack}>
+            <Text style={[styles.heading, { color: colors.danger }]}>{t('status.errorTitle')}</Text>
+            <Text style={[styles.body, { color: colors.text }]}>
+              {t(`status.errors.${errorKind}`)}
             </Text>
-          ) : null}
-          {apiBaseUrl ? (
-            <Text style={[styles.caption, { color: colors.textMuted }]}>
-              {t('status.server', { host: displayHost(apiBaseUrl) })}
-            </Text>
-          ) : null}
-        </View>
+          </View>
+        ) : null}
 
-        <Button
-          testID="retry-button"
-          label={view === 'error' ? t('actions.retry') : t('actions.checkAgain')}
-          variant={view === 'error' ? 'primary' : 'secondary'}
-          busy={isFetching}
-          onPress={() => {
-            void refetch();
-            void providers.refetch();
-          }}
-        />
+        {view === 'success' && data ? (
+          <ReadinessDetails readiness={data} signInMethods={signInMethods} />
+        ) : null}
 
+        {lastChecked && view !== 'loading' ? (
+          <Text style={[styles.caption, { color: colors.textMuted }]}>
+            {t('status.lastChecked', { time: lastChecked })}
+          </Text>
+        ) : null}
+        {apiBaseUrl ? (
+          <Text style={[styles.caption, { color: colors.textMuted }]}>
+            {t('status.server', { host: displayHost(apiBaseUrl) })}
+          </Text>
+        ) : null}
+      </View>
+
+      <Button
+        testID="retry-button"
+        label={view === 'error' ? t('actions.retry') : t('actions.checkAgain')}
+        variant={view === 'error' ? 'primary' : 'secondary'}
+        icon="refresh"
+        busy={isFetching}
+        onPress={() => {
+          void refetch();
+          void providers.refetch();
+        }}
+      />
+
+      <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <LanguageSelector />
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+    </Screen>
   );
 }
 
@@ -211,7 +199,7 @@ const styles = StyleSheet.create({
   heading: typography.heading,
   body: typography.body,
   caption: typography.caption,
-  panel: { padding: spacing.md, borderRadius: radius.md, borderWidth: 1, gap: spacing.md },
+  panel: { padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, gap: spacing.md },
   stack: { gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   statusRow: {

@@ -92,6 +92,8 @@ const en = {
     },
     host: {
       title: 'Host a game',
+      sectionWhen: 'Where and when',
+      sectionPlayers: 'Players',
       venue: 'Venue',
       noVenues: 'Add a venue first.',
       gameTitle: 'Title',
@@ -200,6 +202,13 @@ const en = {
     title: 'Welcome, {{name}}',
     body: 'Host a game at one of your venues. Finding games nearby arrives in the next update.',
     settings: 'Settings',
+    hosting: 'Hosting',
+    account: 'Account',
+    hostHint: 'Pick a venue, a format and the seats',
+    mineHint: 'Drafts and published games',
+    venuesHint: 'Places where you host',
+    settingsHint: 'Language, devices, sign out',
+    statusHint: 'Check the connection to the server',
   },
   settingsScreen: {
     title: 'Settings',
@@ -232,7 +241,7 @@ const en = {
     logoutAll: 'Sign out everywhere',
     loadError: 'Could not load this information.',
   },
-  actions: { retry: 'Try again', checkAgain: 'Check again' },
+  actions: { retry: 'Try again', checkAgain: 'Check again', back: 'Back' },
   settings: { language: 'Language' },
   languages: { en: 'English', it: 'Italiano' },
 };
@@ -329,6 +338,8 @@ const it: Translation = {
     },
     host: {
       title: 'Organizza una partita',
+      sectionWhen: 'Dove e quando',
+      sectionPlayers: 'Giocatori',
       venue: 'Luogo',
       noVenues: 'Aggiungi prima un luogo.',
       gameTitle: 'Titolo',
@@ -438,6 +449,13 @@ const it: Translation = {
     title: 'Ciao, {{name}}',
     body: 'Organizza una partita in uno dei tuoi luoghi. La ricerca di partite vicine arriva nel prossimo aggiornamento.',
     settings: 'Impostazioni',
+    hosting: 'Organizza',
+    account: 'Account',
+    hostHint: 'Scegli luogo, formato e posti',
+    mineHint: 'Bozze e partite pubblicate',
+    venuesHint: 'I luoghi dove organizzi',
+    settingsHint: 'Lingua, dispositivi, uscita',
+    statusHint: 'Controlla la connessione al server',
   },
   settingsScreen: {
     title: 'Impostazioni',
@@ -471,7 +489,7 @@ const it: Translation = {
     logoutAll: 'Esci da tutti i dispositivi',
     loadError: 'Non è stato possibile caricare queste informazioni.',
   },
-  actions: { retry: 'Riprova', checkAgain: 'Verifica di nuovo' },
+  actions: { retry: 'Riprova', checkAgain: 'Verifica di nuovo', back: 'Indietro' },
   settings: { language: 'Lingua' },
   languages: { en: 'English', it: 'Italiano' },
 };
