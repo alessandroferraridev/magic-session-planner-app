@@ -37,7 +37,7 @@ jobs:
     # Intel image: arm64 macOS runners were repeatedly not acquired
     # (capacity); both are free for public repositories.
     runs-on: macos-26-intel
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -159,6 +159,9 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       - name: Run Maestro
+        env:
+          # The XCTest driver starts slowly on the Intel runners (default 120 s).
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
         run: npm run test:e2e:ios -- --format junit --output "$RUNNER_TEMP/maestro-report.xml" --debug-output "$RUNNER_TEMP/maestro" --test-output-dir "$RUNNER_TEMP/maestro/artifacts"
 
       - name: Upload diagnostics
