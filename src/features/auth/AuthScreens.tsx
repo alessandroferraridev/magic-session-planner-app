@@ -215,6 +215,15 @@ export function HomeScreen({ userId }: { userId: string }) {
         {t('home.title', { name: me.data?.displayName ?? '' })}
       </Text>
       <Text style={[styles.body, { color: colors.textMuted }]}>{t('home.body')}</Text>
+      <Link href="/host" testID="host-link" style={[styles.link, { color: colors.primary }]}>
+        {t('hosting.links.host')}
+      </Link>
+      <Link href="/hosted" testID="hosted-link" style={[styles.link, { color: colors.primary }]}>
+        {t('hosting.links.mine')}
+      </Link>
+      <Link href="/venues" testID="venues-link" style={[styles.link, { color: colors.primary }]}>
+        {t('hosting.links.venues')}
+      </Link>
       <Link
         href="/settings"
         testID="settings-link"

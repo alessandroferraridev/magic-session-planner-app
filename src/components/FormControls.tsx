@@ -45,6 +45,9 @@ export function TextField({
   onChangeText,
   error,
   testID,
+  maxLength = 80,
+  multiline = false,
+  autoCapitalize = 'words',
 }: {
   label: string;
   hint?: string;
@@ -52,6 +55,9 @@ export function TextField({
   onChangeText: (value: string) => void;
   error?: string | null;
   testID?: string;
+  maxLength?: number;
+  multiline?: boolean;
+  autoCapitalize?: 'none' | 'sentences' | 'words';
 }) {
   const colors = useColors();
   return (
@@ -66,9 +72,10 @@ export function TextField({
         accessibilityLabelledBy={`${testID}-label`}
         value={value}
         onChangeText={onChangeText}
-        autoCapitalize="words"
+        autoCapitalize={autoCapitalize}
         autoCorrect={false}
-        maxLength={80}
+        maxLength={maxLength}
+        multiline={multiline}
         style={[
           styles.input,
           { color: colors.text, borderColor: error ? colors.danger : colors.border },

@@ -76,6 +76,16 @@ npm run ios             # expo run:ios (macOS only)
 - **Tests**: unit tests for the client (refresh serialization, retry rules, logout), device secrets (S256), error mapping and the API client; integration tests drive sign-in → onboarding → home and settings with controlled HTTP; the Maestro flow checks the signed-out start (Google only) and server status. Real Google consent cannot run in CI: verify it manually on the staging APK.
 - **Config**: `extra.googleWebClientId` (public) from `GOOGLE_WEB_CLIENT_ID` or the provisioned default.
 
+## Hosting a game (roadmap step 3)
+
+- **Venues** (`/venues`): address lookup through the API (`POST /v1/locations/search`, body only), pick a result, name it and choose public place or private home. The exact address stays owner-only; others see the city.
+- **Host a game** (`/host`): venue, title, optional description, language of play, local date/time and duration (1-24 h), total players (1-16, the host included when playing), "I play too" (default on) and a live "open seats after creation" preview.
+- **Format picker** (`src/features/hosting/format-setup.ts`): searches the catalogue from `GET /v1/formats` and asks only what the chosen profile needs (bracket, deck supply and proxies, packs per player, devices, required text such as cube name or rules source). It derives the game plan (single game, pods, duel rotation, team match) from the profile layout and the number of players and builds the typed `formatSelection`; the API remains authoritative. Profiles that need a base format or modifiers are not offered yet (10 of 62); every offered profile was checked against the API validator for 1-8 players.
+- **Creation** sends a UUIDv7 `Idempotency-Key` kept for retries of the same input, so a lost response never creates a second draft.
+- **Game detail** (`/sessions/[id]`): status, open seats (capacity − confirmed players), schedule in the venue timezone, city, format and bracket, tables; for the host: "I will (not) play" (`PATCH` with `expectedVersion`; a conflict reloads), publish, show the exact address (`GET …/location`), cancel. Visitors see the city only.
+- **My hosted games** (`/hosted`), reachable from home with "Host a game" and "My venues".
+- **Tests**: unit tests for the format setup (plans, selections, search), the hosting client and helpers; integration tests for venue creation, draft creation (stable key on retry), host seat toggle, publication, address, cancellation, conflicts and lists. Hosting code has a 90% branch gate.
+
 ## Internal Android distribution (APK)
 
 The app is not published on any store for now. Every push to `dev` runs **Android APK** (`.github/workflows/android-apk.yml`): a staging release APK pointing at `https://msp-api-staging.vercel.app`, `versionCode` = workflow run number, signed with the project release key and published as the only asset of the rolling pre-release **[staging-latest](https://github.com/alessandroferraridev/magic-session-planner-app/releases/tag/staging-latest)**. The job fails if the APK is not signed with the expected certificate.
@@ -96,6 +106,7 @@ Flows run against the real API and database, not mocks:
 
 - `.maestro/api-status.yaml` (tag `smoke`): signed-out start, real readiness result, explicit re-check, language switch.
 - `.maestro/signed-in.yaml` (tag `signed-in`): first sign-in → onboarding → home → settings (methods, this device) → sign out → returning sign-in resolves the same profile. It needs an **E2E build** (`APP_E2E_AUTH=true`, staging only; `app.config.ts` refuses it for production) and the API **E2E server** (`npm run e2e:server` in the API repository): the build replaces only the Google account picker with `src/auth/e2e-google-sign-in.ts`, which asks that server for an ID token bound to the transaction nonce; transaction, exchange, sessions and profile calls are the real ones. E2E builds are never distributed. Real Google consent stays a manual check on the staging APK.
+- `.maestro/host-session.yaml` (tags `signed-in`, `hosting`): saves a venue through the E2E server's fixture geocoder, creates a four-player Commander draft where the host plays (3 open seats), frees and retakes the host seat (4, then 3), publishes it and reads the exact address. `.maestro/config.yaml` fixes the order (all flows share the E2E server's test account, so onboarding runs first); the hosting flow also completes onboarding itself when run alone.
 - Screenshots named `guide-*` are published by the Android CI job as the `guide-screenshots` artifact (30 days) and used for the user guide in the docs repository.
 
 Android (Linux, macOS or Windows):
