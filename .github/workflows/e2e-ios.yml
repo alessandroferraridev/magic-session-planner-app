@@ -101,17 +101,35 @@ jobs:
           npx expo prebuild --platform ios
           WORKSPACE=$(ls -d ios/*.xcworkspace | head -1)
           SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          LOG="$RUNNER_TEMP/xcodebuild.log"
+          # Unsigned build: signing settings on the command line would also
+          # apply to the Pods targets and break Expo's xcframework scripts.
           xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" \
             -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
-            | tail -50
-          # Ad-hoc ("sign to run locally") signing gives the simulator app its
-          # application identifier, which the keychain (expo-secure-store)
-          # requires; unsigned builds cannot read or write secrets.
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO > "$LOG" 2>&1 || {
+              grep -nE "error:|fatal error|BUILD FAILED" -B3 -A8 "$LOG" | head -150
+              tail -60 "$LOG"
+              exit 1
+            }
+          tail -5 "$LOG"
           APP_PATH=$(find build/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
+          test -d "$APP_PATH"
+          # Ad-hoc signature with an application identifier: the simulator
+          # keychain (expo-secure-store) rejects apps without one.
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")
+          cat > "$RUNNER_TEMP/e2e.entitlements" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>application-identifier</key><string>$BUNDLE_ID</string>
+            <key>keychain-access-groups</key><array><string>$BUNDLE_ID</string></array>
+          </dict></plist>
+          PLIST
+          codesign --force --deep --sign - --entitlements "$RUNNER_TEMP/e2e.entitlements" "$APP_PATH"
+          codesign -d --entitlements - "$APP_PATH" | head -20
           echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
+          echo "XCODEBUILD_LOG=$LOG" >> "$GITHUB_ENV"
 
       - name: Boot simulator and install
         run: |
