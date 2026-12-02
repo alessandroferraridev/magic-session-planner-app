@@ -36,7 +36,7 @@ jobs:
     name: iOS E2E smoke
     # Intel image: arm64 macOS runners were repeatedly not acquired
     # (capacity); both are free for public repositories.
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -89,7 +89,7 @@ jobs:
             echo "- API: \`$(git rev-parse HEAD)\` ($API_REF)"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Expo SDK 58 Swift packages need Swift 6.2 (Xcode 26); the image's
+      # Expo SDK 58 Swift packages need Swift 6.2+ and fail on Xcode 26.3; the image's
       # default Xcode can be older. Pick the newest installed Xcode 26.
       - name: Select Xcode 26
         run: |
