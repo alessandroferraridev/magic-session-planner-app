@@ -49,7 +49,7 @@ function SignedInSettings({ userId }: { userId: string }) {
       testID="settings-screen"
       style={[styles.safe, { backgroundColor: colors.background }]}
     >
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView testID="settings-screen" contentContainerStyle={styles.content}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           {t('settingsScreen.title')}
         </Text>

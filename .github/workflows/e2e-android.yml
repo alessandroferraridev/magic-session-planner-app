@@ -128,7 +128,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
             adb install -r android/app/build/outputs/apk/release/app-release.apk
-            npm run test:e2e:android -- --format junit --output "$RUNNER_TEMP/maestro-report.xml" --debug-output "$RUNNER_TEMP/maestro"
+            npm run test:e2e:android -- --format junit --output "$RUNNER_TEMP/maestro-report.xml" --debug-output "$RUNNER_TEMP/maestro" --test-output-dir "$RUNNER_TEMP/maestro/artifacts"
 
       - name: Upload diagnostics
         if: failure()

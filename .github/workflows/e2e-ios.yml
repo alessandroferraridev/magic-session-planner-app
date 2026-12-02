@@ -119,7 +119,7 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       - name: Run Maestro
-        run: npm run test:e2e:ios -- --format junit --output "$RUNNER_TEMP/maestro-report.xml" --debug-output "$RUNNER_TEMP/maestro"
+        run: npm run test:e2e:ios -- --format junit --output "$RUNNER_TEMP/maestro-report.xml" --debug-output "$RUNNER_TEMP/maestro" --test-output-dir "$RUNNER_TEMP/maestro/artifacts"
 
       - name: Upload diagnostics
         if: failure()

@@ -12,10 +12,9 @@ tags:
 # Signed out on a fresh install: the sign-in screen offers Google only.
 - extendedWaitUntil:
     visible:
-      id: sign-in-screen
+      id: google-sign-in
     timeout: 60000
-- assertVisible:
-    id: google-sign-in
+- assertVisible: "Continue with Google|Continua con Google"
 - assertNotVisible: ".*Apple.*"
 # Server status is reachable without signing in.
 - tapOn:

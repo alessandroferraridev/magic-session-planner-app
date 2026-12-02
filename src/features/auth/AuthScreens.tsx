@@ -34,8 +34,12 @@ function Centered({ testID }: { testID: string }) {
 function Screen({ children, testID }: { children: React.ReactNode; testID: string }) {
   const colors = useColors();
   return (
-    <SafeAreaView testID={testID} style={[styles.safe, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+      <ScrollView
+        testID={testID}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         {children}
       </ScrollView>
     </SafeAreaView>
