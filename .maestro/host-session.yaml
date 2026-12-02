@@ -65,13 +65,20 @@ tags:
     id: venue-name
 - inputText: "Corner Game Store"
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: venue-category-public_space
 - tapOn:
     id: venue-category-public_space
 - takeScreenshot: guide-06-venue
+- scrollUntilVisible:
+    element:
+      id: venue-save
 - tapOn:
     id: venue-save
-- extendedWaitUntil:
-    visible: "City: Milan.*"
+- scrollUntilVisible:
+    element: "City: Milan.*"
+    direction: UP
     timeout: 30000
 - back
 
@@ -90,7 +97,8 @@ tags:
     id: host-title
 - inputText: "Commander night"
 - hideKeyboard
-- assertVisible: "Open seats after creation: 3"
+- scrollUntilVisible:
+    element: "Open seats after creation: 3"
 - scrollUntilVisible:
     element:
       id: format-search
@@ -128,25 +136,37 @@ tags:
       id: session-toggle-play
 - tapOn:
     id: session-toggle-play
-- extendedWaitUntil:
-    visible: "4 of 4 seats open"
+- scrollUntilVisible:
+    element: "4 of 4 seats open"
+    direction: UP
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: session-toggle-play
 - tapOn:
     id: session-toggle-play
-- extendedWaitUntil:
-    visible: "3 of 4 seats open"
+- scrollUntilVisible:
+    element: "3 of 4 seats open"
+    direction: UP
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: session-toggle-play
 - scrollUntilVisible:
     element:
       id: session-publish
 - tapOn:
     id: session-publish
-- extendedWaitUntil:
-    visible: "Published"
+- scrollUntilVisible:
+    element: "Published"
+    direction: UP
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: session-show-address
 - tapOn:
     id: session-show-address
-- extendedWaitUntil:
-    visible: "Address: .*Milan.*"
+- scrollUntilVisible:
+    element: "Address: .*Milan.*"
     timeout: 30000
 - takeScreenshot: guide-09-published
