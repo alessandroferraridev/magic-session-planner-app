@@ -98,8 +98,6 @@ tags:
 - inputText: "Commander night"
 - hideKeyboard
 - scrollUntilVisible:
-    element: "Open seats after creation: 3"
-- scrollUntilVisible:
     element:
       id: format-search
 - tapOn:
@@ -111,14 +109,16 @@ tags:
       id: format-option-commander-multiplayer
 - tapOn:
     id: format-option-commander-multiplayer
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: format-selected
-    timeout: 10000
+    direction: UP
+    timeout: 20000
 - takeScreenshot: guide-07-host-format
 - scrollUntilVisible:
     element:
       id: host-create
+- assertVisible: "Open seats after creation: 3"
 - tapOn:
     id: host-create
 
