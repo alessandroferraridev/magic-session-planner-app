@@ -33,6 +33,7 @@ const en = {
     signInTitle: 'Organize Magic games near you',
     signInSubtitle: 'Sign in to host or join in-person sessions.',
     continueWithGoogle: 'Continue with Google',
+    continueWithApple: 'Continue with Apple',
     signingIn: 'Signing in…',
     recovery:
       'You sign in with your Google account; there is no separate password. If you lose access to it, recover it through Google.',
@@ -41,6 +42,7 @@ const en = {
       noAccount:
         'No Google account is available on this device. Add one in Android settings and try again.',
       unsupported: 'Sign-in with Google is not available on this device yet.',
+      appleUnavailable: 'Sign in with Apple is not available on this device.',
       failed: 'Sign-in did not complete. Try again.',
       rejected: 'Google sign-in could not be verified. Try again.',
       expired: 'The sign-in attempt expired. Try again.',
@@ -81,6 +83,25 @@ const en = {
     lastUsed: 'Last used {{time}}',
     revoke: 'Sign out this device',
     linkedProviders: 'Sign-in methods',
+    link: 'Link {{provider}}',
+    unlink: 'Remove {{provider}}',
+    onlyMethod:
+      'This is your only sign-in method. If you lose access to {{provider}}, the app has no other way to recover your account.',
+    onlyMethodLink: 'Link a second method to keep access if one of them is lost.',
+    unlinkTitle: 'Remove {{provider}}?',
+    unlinkBody:
+      'You will confirm with {{remaining}}. Every device, including this one, will be signed out; sign in again with {{remaining}}.',
+    cancel: 'Cancel',
+    confirmUnlink: 'Remove and sign out',
+    identityErrors: {
+      alreadyLinked:
+        'This {{provider}} account already belongs to another profile. Profiles are never merged.',
+      providerLinked: '{{provider}} is already linked.',
+      lastIdentity: 'You cannot remove your only sign-in method.',
+      notLinked: '{{provider}} is not linked.',
+      rejected: 'Verification failed or took longer than five minutes. Try again.',
+      failed: 'The change did not complete. Try again.',
+    },
     logout: 'Sign out',
     logoutAll: 'Sign out everywhere',
     loadError: 'Could not load this information.',
@@ -123,6 +144,7 @@ const it: Translation = {
     signInTitle: 'Organizza partite di Magic vicino a te',
     signInSubtitle: 'Accedi per organizzare o partecipare a sessioni dal vivo.',
     continueWithGoogle: 'Continua con Google',
+    continueWithApple: 'Continua con Apple',
     signingIn: 'Accesso in corso…',
     recovery:
       "Accedi con il tuo account Google: non esiste una password separata. Se perdi l'accesso, recuperalo tramite Google.",
@@ -131,6 +153,7 @@ const it: Translation = {
       noAccount:
         'Nessun account Google disponibile su questo dispositivo. Aggiungine uno nelle impostazioni di Android e riprova.',
       unsupported: "L'accesso con Google non è ancora disponibile su questo dispositivo.",
+      appleUnavailable: 'Accedi con Apple non è disponibile su questo dispositivo.',
       failed: "L'accesso non è stato completato. Riprova.",
       rejected: "Non è stato possibile verificare l'accesso con Google. Riprova.",
       expired: 'Il tentativo di accesso è scaduto. Riprova.',
@@ -171,6 +194,26 @@ const it: Translation = {
     lastUsed: 'Ultimo utilizzo {{time}}',
     revoke: 'Disconnetti questo dispositivo',
     linkedProviders: 'Metodi di accesso',
+    link: 'Collega {{provider}}',
+    unlink: 'Rimuovi {{provider}}',
+    onlyMethod:
+      "Questo è il tuo unico metodo di accesso. Se perdi l'accesso a {{provider}}, l'app non ha altri modi per recuperare il tuo account.",
+    onlyMethodLink:
+      "Collega un secondo metodo per non perdere l'accesso se uno dei due viene meno.",
+    unlinkTitle: 'Rimuovere {{provider}}?',
+    unlinkBody:
+      'Confermerai con {{remaining}}. Tutti i dispositivi, compreso questo, verranno disconnessi; accedi di nuovo con {{remaining}}.',
+    cancel: 'Annulla',
+    confirmUnlink: 'Rimuovi ed esci',
+    identityErrors: {
+      alreadyLinked:
+        'Questo account {{provider}} appartiene già a un altro profilo. I profili non vengono mai uniti.',
+      providerLinked: '{{provider}} è già collegato.',
+      lastIdentity: 'Non puoi rimuovere il tuo unico metodo di accesso.',
+      notLinked: '{{provider}} non è collegato.',
+      rejected: 'Verifica non riuscita o durata più di cinque minuti. Riprova.',
+      failed: 'La modifica non è stata completata. Riprova.',
+    },
     logout: 'Esci',
     logoutAll: 'Esci da tutti i dispositivi',
     loadError: 'Non è stato possibile caricare queste informazioni.',

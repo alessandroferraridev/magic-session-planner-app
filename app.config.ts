@@ -39,11 +39,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const appleSignIn = process.env.APP_APPLE_SIGN_IN === 'true';
   const buildNumber = resolveBuildNumber(process.env.APP_BUILD_NUMBER);
 
+  const scheme = production ? BASE_SCHEME : `${BASE_SCHEME}-staging`;
+
   return {
     ...config,
     name: production ? 'Magic Session Planner' : 'MSP Staging',
     slug: 'magic-session-planner',
-    scheme: production ? BASE_SCHEME : `${BASE_SCHEME}-staging`,
+    scheme,
     ios: {
       ...config.ios,
       bundleIdentifier: id,
@@ -69,6 +71,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       buildAuthProviders: appleSignIn ? ['google', 'apple'] : ['google'],
       // Google OAuth Web (server) client ID: public, the ID token audience.
       googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID ?? GOOGLE_WEB_CLIENT_ID,
+      // Apple browser-flow return route; the API's APPLE_APP_RETURN_URL must match.
+      appleReturnUrl: `${scheme}://auth/apple`,
     },
   };
 };

@@ -8,6 +8,8 @@ import { Button } from '@/components/Button';
 import { Checkbox, TextField } from '@/components/FormControls';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { useAuth, useAuthState } from '@/auth/AuthProvider';
+import { useAuthProviders } from '@/auth/providers';
+import { apiBaseUrl } from '@/config/env';
 import { spacing, typography, useColors } from '@/theme/tokens';
 import { localNameError, onboardingErrorMessage, signInErrorMessage } from './auth-errors';
 
@@ -50,18 +52,21 @@ export function SignInScreen() {
   const { t } = useTranslation();
   const colors = useColors();
   const { client } = useAuth();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'google' | 'apple' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Apple appears only when both the API and this build enable it.
+  const providers = useAuthProviders(apiBaseUrl);
+  const appleEnabled = providers.data?.some((p) => p.id === 'apple') ?? false;
 
-  const signIn = async () => {
-    setBusy(true);
+  const signIn = async (provider: 'google' | 'apple') => {
+    setBusy(provider);
     setError(null);
     try {
-      await client.signInWithGoogle();
+      await (provider === 'google' ? client.signInWithGoogle() : client.signInWithApple());
     } catch (e) {
       setError(signInErrorMessage(e, t));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -74,10 +79,19 @@ export function SignInScreen() {
       <Text style={[styles.body, { color: colors.textMuted }]}>{t('auth.signInSubtitle')}</Text>
       <Button
         testID="google-sign-in"
-        label={busy ? t('auth.signingIn') : t('auth.continueWithGoogle')}
-        busy={busy}
-        onPress={() => void signIn()}
+        label={busy === 'google' ? t('auth.signingIn') : t('auth.continueWithGoogle')}
+        busy={busy === 'google'}
+        onPress={() => void signIn('google')}
       />
+      {appleEnabled ? (
+        <Button
+          testID="apple-sign-in"
+          variant="secondary"
+          label={busy === 'apple' ? t('auth.signingIn') : t('auth.continueWithApple')}
+          busy={busy === 'apple'}
+          onPress={() => void signIn('apple')}
+        />
+      ) : null}
       {error ? (
         <Text
           testID="sign-in-error"
