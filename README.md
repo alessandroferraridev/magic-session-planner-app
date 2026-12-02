@@ -92,14 +92,18 @@ The keystore and its password are held by the maintainer outside the repositorie
 
 ## Device E2E (Maestro)
 
-`.maestro/api-status.yaml` launches the installed staging app, waits for the real readiness result, re-checks explicitly and switches language. It needs the real API and database, not mocks.
+Flows run against the real API and database, not mocks:
+
+- `.maestro/api-status.yaml` (tag `smoke`): signed-out start, real readiness result, explicit re-check, language switch.
+- `.maestro/signed-in.yaml` (tag `signed-in`): first sign-in → onboarding → home → settings (methods, this device) → sign out → returning sign-in resolves the same profile. It needs an **E2E build** (`APP_E2E_AUTH=true`, staging only; `app.config.ts` refuses it for production) and the API **E2E server** (`npm run e2e:server` in the API repository): the build replaces only the Google account picker with `src/auth/e2e-google-sign-in.ts`, which asks that server for an ID token bound to the transaction nonce; transaction, exchange, sessions and profile calls are the real ones. E2E builds are never distributed. Real Google consent stays a manual check on the staging APK.
+- Screenshots named `guide-*` are published by the Android CI job as the `guide-screenshots` artifact (30 days) and used for the user guide in the docs repository.
 
 Android (Linux, macOS or Windows):
 
-1. Start the API and database (API README).
-2. Build and install a release-mode staging app that embeds the API address:
+1. Start the database and the API E2E server (`npm run build && npm run migration:run && APP_ENV=test npm run e2e:server` in the API repository).
+2. Build and install a release-mode staging E2E app that embeds the API address:
    ```bash
-   EXPO_PUBLIC_API_BASE_URL=http://10.0.2.2:3000 npx expo prebuild --platform android
+   APP_E2E_AUTH=true EXPO_PUBLIC_API_BASE_URL=http://10.0.2.2:3000 npx expo prebuild --platform android
    cd android && ./gradlew assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk
    ```
 3. `npm run test:e2e:android`
@@ -108,7 +112,7 @@ iOS (macOS only):
 
 1. Start the API and database.
 2. `EXPO_PUBLIC_API_BASE_URL=http://localhost:3000 npx expo prebuild --platform ios`, build the `Release` configuration for `iphonesimulator` with `xcodebuild` (see `.github/workflows/e2e-ios.yml`), boot a simulator and `xcrun simctl install booted <App>.app`.
-3. `npm run test:e2e:ios`
+3. `npm run test:e2e:ios` (smoke flow only: Google on iOS is not available yet)
 
 ## CI
 

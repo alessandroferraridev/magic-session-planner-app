@@ -16,6 +16,7 @@ import { apiBaseUrl } from '@/config/env';
 import { createAuthApi, type AuthApi } from './auth-api';
 import { appleSignIn } from './apple-sign-in';
 import { AuthClient, unavailableApple, type AuthState } from './auth-client';
+import { createE2eGoogleSignIn, e2eAuthEnabled } from './e2e-google-sign-in';
 import { buildAuthProviders } from './providers';
 import { createCodeVerifier, getInstallationId, refreshTokenStore } from './device-secrets';
 
@@ -41,7 +42,9 @@ export function createDefaultAuth(baseUrl: string | null = apiBaseUrl): AuthCont
   const api = createAuthApi(baseUrl);
   const client = new AuthClient(
     api,
-    { signIn: signInWithGoogle, signOut: clearGoogleCredentialState },
+    e2eAuthEnabled(Constants.expoConfig?.extra)
+      ? createE2eGoogleSignIn(baseUrl)
+      : { signIn: signInWithGoogle, signOut: clearGoogleCredentialState },
     {
       installationId: getInstallationId,
       codeVerifier: createCodeVerifier,

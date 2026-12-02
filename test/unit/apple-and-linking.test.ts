@@ -4,6 +4,7 @@ import { ApiError } from '@/api/http-client';
 import type { AuthApi, AuthTokens } from '@/auth/auth-api';
 import { createAuthApi } from '@/auth/auth-api';
 import { appleReturnUrl } from '@/auth/AuthProvider';
+import { createE2eGoogleSignIn, e2eAuthEnabled } from '@/auth/e2e-google-sign-in';
 import { appleSignIn, AppleSignInError, completionCodeFrom } from '@/auth/apple-sign-in';
 import {
   AuthClient,
@@ -332,5 +333,23 @@ describe('identity and Apple error messages', () => {
       'auth.errors.appleUnavailable',
     );
     expect(signInErrorMessage(new AppleSignInError('ERR_FAILED'), t)).toBe('auth.errors.failed');
+  });
+});
+
+describe('E2E Google adapter', () => {
+  it('asks the E2E API for a token bound to the nonce', async () => {
+    const fetchImpl = jest.fn(async () => fakeResponse({ status: 200, body: { idToken: 'tok' } }));
+    const adapter = createE2eGoogleSignIn('http://10.0.2.2:3000', fetchImpl as never);
+    await expect(adapter.signIn('id', 'nonce-9')).resolves.toBe('tok');
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://10.0.2.2:3000/v1/e2e/google-id-token',
+      expect.objectContaining({ body: JSON.stringify({ nonce: 'nonce-9' }) }),
+    );
+    fetchImpl.mockResolvedValueOnce(fakeResponse({ status: 404, body: {} }));
+    await expect(adapter.signIn('id', 'n')).rejects.toThrow('E2E token server unavailable');
+    await expect(adapter.signOut()).resolves.toBeUndefined();
+    expect(e2eAuthEnabled({ e2eAuth: true })).toBe(true);
+    expect(e2eAuthEnabled({})).toBe(false);
+    expect(e2eAuthEnabled(undefined)).toBe(false);
   });
 });
