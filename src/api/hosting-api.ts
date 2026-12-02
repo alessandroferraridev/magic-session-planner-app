@@ -1,3 +1,4 @@
+import * as Crypto from 'expo-crypto';
 import type { components, paths } from '@/api/generated/openapi';
 import { ApiError, requestJson } from '@/api/http-client';
 
@@ -48,10 +49,9 @@ export function uuidV7(now = Date.now(), random: (n: number) => Uint8Array = sec
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+// Hermes has no globalThis.crypto: use the native CSPRNG through expo-crypto.
 function secureRandom(n: number): Uint8Array {
-  const bytes = new Uint8Array(n);
-  globalThis.crypto.getRandomValues(bytes);
-  return bytes;
+  return Crypto.getRandomBytes(n);
 }
 
 /** Venues, catalogue and hosted sessions (roadmap step 3). */
