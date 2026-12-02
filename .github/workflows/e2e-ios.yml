@@ -34,7 +34,9 @@ env:
 jobs:
   ios:
     name: iOS E2E smoke
-    runs-on: macos-latest
+    # Intel image: arm64 macOS runners were repeatedly not acquired
+    # (capacity); both are free for public repositories.
+    runs-on: macos-15-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
