@@ -122,6 +122,20 @@ tags:
 - assertVisible: "3 of 4 seats open"
 - assertVisible: "Draft"
 - takeScreenshot: guide-08-draft
+# Host stops playing: the seat is freed (4 open), then taken back (3 open).
+- scrollUntilVisible:
+    element:
+      id: session-toggle-play
+- tapOn:
+    id: session-toggle-play
+- extendedWaitUntil:
+    visible: "4 of 4 seats open"
+    timeout: 30000
+- tapOn:
+    id: session-toggle-play
+- extendedWaitUntil:
+    visible: "3 of 4 seats open"
+    timeout: 30000
 - scrollUntilVisible:
     element:
       id: session-publish
