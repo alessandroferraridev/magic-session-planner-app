@@ -1,0 +1,138 @@
+# Hosting journey on an e2e build against the E2E test API: save a venue
+# through the fixture geocoder, create a four-player Commander draft where the
+# host plays, check the seats, publish and read the protected address.
+# Screenshots named guide-* feed the user guide.
+appId: ${APP_ID}
+env:
+  APP_ID: com.alessandroferraridev.magicsessionplanner.staging
+name: Host a game at a saved venue
+tags:
+  - signed-in
+  - hosting
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: google-sign-in
+    timeout: 60000
+- tapOn:
+    id: google-sign-in
+- extendedWaitUntil:
+    visible: "(Welcome, .*|Complete your profile)"
+    timeout: 30000
+# Works on its own too: complete onboarding when this account is new.
+- runFlow:
+    when:
+      visible:
+        id: onboarding-screen
+    commands:
+      - tapOn:
+          id: display-name
+      - inputText: "Jace"
+      - hideKeyboard
+      - tapOn:
+          id: adult-declaration
+      - tapOn:
+          id: policy-acceptance
+      - tapOn:
+          id: onboarding-submit
+- extendedWaitUntil:
+    visible:
+      id: home-screen
+    timeout: 30000
+
+# Save a venue: address lookup → choose the result → name and type.
+- tapOn:
+    id: venues-link
+- extendedWaitUntil:
+    visible:
+      id: venues-screen
+    timeout: 30000
+- tapOn:
+    id: venue-address
+- inputText: "Via Roma 1"
+- hideKeyboard
+- tapOn:
+    id: venue-search
+- extendedWaitUntil:
+    visible:
+      id: venue-result-0
+    timeout: 30000
+- tapOn:
+    id: venue-result-0
+- tapOn:
+    id: venue-name
+- inputText: "Corner Game Store"
+- hideKeyboard
+- tapOn:
+    id: venue-category-public_space
+- takeScreenshot: guide-06-venue
+- tapOn:
+    id: venue-save
+- extendedWaitUntil:
+    visible: "City: Milan.*"
+    timeout: 30000
+- back
+
+# Host a four-player Commander table and play in it.
+- extendedWaitUntil:
+    visible:
+      id: home-screen
+    timeout: 30000
+- tapOn:
+    id: host-link
+- extendedWaitUntil:
+    visible:
+      id: host-title
+    timeout: 30000
+- tapOn:
+    id: host-title
+- inputText: "Commander night"
+- hideKeyboard
+- assertVisible: "Open seats after creation: 3"
+- scrollUntilVisible:
+    element:
+      id: format-search
+- tapOn:
+    id: format-search
+- inputText: "commander"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: format-option-commander-multiplayer
+- tapOn:
+    id: format-option-commander-multiplayer
+- extendedWaitUntil:
+    visible:
+      id: format-selected
+    timeout: 10000
+- takeScreenshot: guide-07-host-format
+- scrollUntilVisible:
+    element:
+      id: host-create
+- tapOn:
+    id: host-create
+
+# Draft detail: three seats open because the host plays.
+- extendedWaitUntil:
+    visible:
+      id: session-screen
+    timeout: 30000
+- assertVisible: "3 of 4 seats open"
+- assertVisible: "Draft"
+- takeScreenshot: guide-08-draft
+- scrollUntilVisible:
+    element:
+      id: session-publish
+- tapOn:
+    id: session-publish
+- extendedWaitUntil:
+    visible: "Published"
+    timeout: 30000
+- tapOn:
+    id: session-show-address
+- extendedWaitUntil:
+    visible: "Address: .*Milan.*"
+    timeout: 30000
+- takeScreenshot: guide-09-published

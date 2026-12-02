@@ -294,6 +294,229 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/locations/search': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Host address lookup (worldwide). Not a discovery origin; input stays in the body. */
+    post: operations['searchLocations'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/venues/mine': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Own saved venues with their exact locations (owner only) */
+    get: operations['listMyVenues'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/venues': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Save a venue; the canonical city and timezone are resolved from the point */
+    post: operations['createVenue'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/venues/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete an owned venue and its saved location */
+    delete: operations['deleteVenue'];
+    options?: never;
+    head?: never;
+    /** Edit an owned venue (new revision); existing session snapshots are not moved */
+    patch: operations['updateVenue'];
+    trace?: never;
+  };
+  '/v1/formats': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Versioned format catalogue; optional name/alias search and family, medium and lifecycle filters. ETag per revision. */
+    get: operations['listFormats'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/formats/{code}/revisions/{revision}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Immutable rules/profile metadata and host fields of one revision */
+    get: operations['getFormatRevision'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/format-suggestions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Private catalogue suggestion for operator review (2/day; at most 5 open) */
+    post: operations['suggestFormat'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/sessions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Create a draft at one of your venues; hostParticipates (default true) takes a seat in the same transaction. Retrying the same Idempotency-Key and body returns the same session. */
+    post: operations['createSession'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/sessions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** City-level detail. Drafts only for the host; ended/cancelled history only for the host and own participants. Never the address. */
+    get: operations['getSession'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Host edits any business field, including hostParticipates, with expectedVersion; the result must fit capacity */
+    patch: operations['updateSession'];
+    trace?: never;
+  };
+  '/v1/sessions/{id}/publish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Validate and publish a draft (at most 5 published games) */
+    post: operations['publishSession'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/sessions/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Host cancels a draft or active game immediately; retries return the cancelled state */
+    post: operations['cancelSession'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/sessions/{id}/location': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Exact address for the host or approved players of a game that has not ended */
+    get: operations['getSessionLocation'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sessions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Hosted, requested or confirmed sessions; status=history includes cancelled and ended games */
+    get: operations['listMySessions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -412,7 +635,18 @@ export interface components {
         | 'IDENTITY_ALREADY_LINKED'
         | 'PROVIDER_ALREADY_LINKED'
         | 'IDENTITY_NOT_LINKED'
-        | 'LAST_IDENTITY';
+        | 'LAST_IDENTITY'
+        | 'GEOCODING_UNAVAILABLE'
+        | 'CITY_UNRESOLVED'
+        | 'VENUE_LIMIT_REACHED'
+        | 'SUGGESTION_LIMIT_REACHED'
+        | 'FORMAT_PROFILE_CHANGED'
+        | 'UNSUPPORTED_FORMAT_SCHEMA'
+        | 'TABLE_FULL'
+        | 'DRAFT_LIMIT_REACHED'
+        | 'PUBLISHED_LIMIT_REACHED'
+        | 'MEMBERSHIP_LIMIT_REACHED'
+        | 'SESSION_CLOSED';
       /** @example Request validation failed */
       message: string;
       fieldErrors?: components['schemas']['FieldErrorDto'][];
@@ -543,6 +777,445 @@ export interface components {
       proofs?: components['schemas']['ProviderProofsDto'];
       /** @description Completion code of a browser proof (Apple on Android) */
       completionCode?: string;
+    };
+    LocationSearchRequestDto: {
+      /**
+       * @description Address text in any international format (3-200 characters). Sent in the body, never logged.
+       * @example Via Roma 1, Milano
+       */
+      query: string;
+      /**
+       * @default en
+       * @enum {string}
+       */
+      language: 'en' | 'it';
+    };
+    AddressCandidateDto: {
+      /** @example Via Roma 1, 20121 Milan, Italy */
+      address: string;
+      /** @example 45.4642 */
+      latitude: number;
+      /** @example 9.19 */
+      longitude: number;
+      /** @example IT */
+      countryCode: string | null;
+    };
+    LocationSearchResponseDto: {
+      results: components['schemas']['AddressCandidateDto'][];
+    };
+    CityDto: {
+      /** Format: uuid */
+      id: string;
+      /** @example Milan */
+      name: string;
+      /** @example IT */
+      countryCode: string;
+    };
+    VenueDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      category: 'public_space' | 'private_home';
+      city: components['schemas']['CityDto'];
+      /** @example Europe/Rome */
+      timezone: string;
+      accessibilityNotes: string | null;
+      /** @description Owner-only exact address. */
+      address: string;
+      /** @description Owner-only exact point. */
+      latitude: number;
+      /** @description Owner-only exact point. */
+      longitude: number;
+      revision: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    VenueListDto: {
+      venues: components['schemas']['VenueDto'][];
+    };
+    CreateVenueRequestDto: {
+      /** @example Corner Game Store */
+      name: string;
+      /**
+       * @description Descriptive only: the exact location is protected equally for both.
+       * @enum {string}
+       */
+      category: 'public_space' | 'private_home';
+      /** @description Exact address as the host wants approved players to see it. */
+      address: string;
+      /**
+       * @description Exact point (from address lookup or manual positioning); owner-only.
+       * @example 45.4642
+       */
+      latitude: number;
+      /** @example 9.19 */
+      longitude: number;
+      /**
+       * @description IANA timezone; defaults to the resolved city timezone.
+       * @example Europe/Rome
+       */
+      timezone?: string;
+      accessibilityNotes?: string | null;
+      /**
+       * @description Language of the resolved city name.
+       * @default en
+       * @enum {string}
+       */
+      language: 'en' | 'it';
+    };
+    UpdateVenueRequestDto: {
+      /** @description Revision the edit is based on. */
+      expectedRevision: number;
+      name?: string;
+      /** @enum {string} */
+      category?: 'public_space' | 'private_home';
+      address?: string;
+      /** @description Send together with longitude. */
+      latitude?: number;
+      /** @description Send together with latitude. */
+      longitude?: number;
+      /** @example Europe/Rome */
+      timezone?: string;
+      accessibilityNotes?: string | null;
+      /**
+       * @default en
+       * @enum {string}
+       */
+      language: 'en' | 'it';
+    };
+    LocalizedTextDto: {
+      en: string;
+      it: string;
+    };
+    ScheduledReviewDto: {
+      date: string;
+      note: string;
+    };
+    SourceReferenceDto: {
+      authority: string;
+      url?: string;
+    };
+    ProfileGuidanceDto: {
+      mainDeckMin?: number;
+      deckSizeExact?: number;
+      singleton?: boolean;
+      /** @enum {string} */
+      commander?: 'required' | 'none';
+      startingLife?: number;
+      pointsBudget?: number;
+      restrictedList?: boolean;
+    };
+    LayoutRulesDto: {
+      modes: ('single-game' | 'multiple-pods' | 'duel-rotation' | 'team-match')[];
+      structures: ('duel' | 'free-for-all' | 'teams' | 'asymmetric' | 'cooperative')[];
+      playersPerGame?: number;
+      teamSize?: number;
+      allowsSolo: boolean;
+    };
+    RulesProfileDto: {
+      code: string;
+      label: components['schemas']['LocalizedTextDto'];
+      /** @enum {string} */
+      reviewStatus: 'reviewed-summary' | 'host-declared' | 'historical' | 'needs-review';
+      /** @description ISO date the source was checked */
+      checkedAt?: string;
+      source?: components['schemas']['SourceReferenceDto'];
+      media: ('paper' | 'device-play')[];
+      clients?: ('arena' | 'mtgo' | 'host-declared')[];
+      guidance: components['schemas']['ProfileGuidanceDto'];
+      layout: components['schemas']['LayoutRulesDto'];
+      /** @description Setup the host must complete (see formatSelection schema) */
+      hostFields: (
+        | 'pool-reference'
+        | 'proxy-policy'
+        | 'commander'
+        | 'bracket'
+        | 'points'
+        | 'materials'
+        | 'cube'
+        | 'shared-pool'
+        | 'base-format'
+        | 'teams'
+        | 'roles'
+        | 'planar-deck'
+        | 'scheme-deck'
+        | 'vanguard'
+        | 'digital-client'
+        | 'devices'
+        | 'rules-authority'
+        | 'custom-label'
+        | 'historical-cutoff'
+        | 'layout-notes'
+      )[];
+    };
+    FormatDefinitionDto: {
+      code: string;
+      /** @enum {string} */
+      kind:
+        'base' | 'preparation-recipe' | 'modifier-recipe' | 'community' | 'historical' | 'custom';
+      label: components['schemas']['LocalizedTextDto'];
+      families: (
+        | 'constructed'
+        | 'commander'
+        | 'limited'
+        | 'cube'
+        | 'multiplayer'
+        | 'teams'
+        | 'asymmetric'
+        | 'cooperative'
+        | 'community'
+        | 'historical'
+        | 'highlander'
+        | 'digital'
+        | 'custom'
+      )[];
+      /** @enum {string} */
+      lifecycle: 'active' | 'historical' | 'retired';
+      scheduledReview?: components['schemas']['ScheduledReviewDto'];
+      /** @description Allowed base formats for a recipe ([] = any) */
+      baseCodes?: string[];
+      profiles: components['schemas']['RulesProfileDto'][];
+    };
+    AliasDto: {
+      alias: string;
+      targets: string[];
+      /** @enum {string} */
+      suggestedIntent?: 'learning' | 'casual' | 'tuned' | 'competitive';
+      note?: string;
+    };
+    HubCoverageDto: {
+      label: string;
+      codes: string[];
+    };
+    AliasResolutionDto: {
+      /** @enum {string} */
+      kind: 'exact' | 'choice' | 'none';
+      code?: string;
+      codes?: string[];
+      /** @enum {string} */
+      suggestedIntent?: 'learning' | 'casual' | 'tuned' | 'competitive';
+      note?: string;
+    };
+    FormatCatalogueDto: {
+      /** @example 2026-11-27.1 */
+      revision: string;
+      /** @example 1 */
+      schemaVersion: number;
+      formats: components['schemas']['FormatDefinitionDto'][];
+      aliases: components['schemas']['AliasDto'][];
+      officialHub: components['schemas']['HubCoverageDto'][];
+      /** @description Alias/name resolution of q, when given */
+      resolution?: components['schemas']['AliasResolutionDto'];
+    };
+    FormatRevisionDto: {
+      revision: string;
+      schemaVersion: number;
+      format: components['schemas']['FormatDefinitionDto'];
+    };
+    FormatSuggestionRequestDto: {
+      /** @example Kitchen Table Cube */
+      name: string;
+      /** @description Plain-text source/authority reference (never fetched) */
+      authorityReference?: string;
+      rationale: string;
+    };
+    FormatSuggestionDto: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      state: 'pending' | 'reviewing' | 'accepted' | 'rejected' | 'expired';
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    CreateSessionRequestDto: {
+      /** Format: uuid */
+      venueId: string;
+      title: string;
+      description?: string | null;
+      /**
+       * @description BCP 47 language of play, independent of the app locale
+       * @example it
+       */
+      playLanguage: string;
+      playStyleNotes?: string | null;
+      accessibilityNotes?: string | null;
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      /** @description Humans over the whole session, including a playing host */
+      capacity: number;
+      /**
+       * @description Whether the host takes one of the seats
+       * @default true
+       */
+      hostParticipates: boolean;
+      /** @description Typed format selection (formats.md "Session format selection"); validated against the catalogue revision and profile host fields. Max 8 KiB. */
+      formatSelection: {
+        [key: string]: unknown;
+      };
+    };
+    SessionCityDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @example IT */
+      countryCode: string;
+    };
+    FormatSummaryDto: {
+      formatCode: string;
+      profileCode: string;
+      formatRevision: string;
+      baseCode: string | null;
+      modifierCodes: string[];
+      families: string[];
+      /** @enum {string} */
+      medium: 'paper' | 'device-play';
+      /** @enum {string} */
+      playIntent: 'learning' | 'casual' | 'tuned' | 'competitive';
+      customLabel: string | null;
+      targetBracket: number | null;
+    };
+    SessionHostDto: {
+      /** Format: uuid */
+      id: string;
+      displayName: string | null;
+    };
+    SessionVenueDto: {
+      /** Format: uuid */
+      id: string | null;
+      name: string;
+      /** @enum {string} */
+      category: 'public_space' | 'private_home';
+    };
+    SlotTeamDto: {
+      index: number;
+      size: number;
+    };
+    SlotRoleDto: {
+      role: string;
+      perGame: number;
+    };
+    SessionGroupDto: {
+      index: number;
+      size: number;
+      teams: components['schemas']['SlotTeamDto'][];
+      roles: components['schemas']['SlotRoleDto'][];
+      /** @description Approved players assigned to this group */
+      assigned: number;
+      /** @enum {string} */
+      readiness: 'waiting-for-players' | 'needs-assignments' | 'ready';
+    };
+    SessionDto: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      /** @enum {string} */
+      lifecycle: 'draft' | 'published' | 'cancelled' | 'completed';
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      /** @example Europe/Rome */
+      timezone: string;
+      city: components['schemas']['SessionCityDto'] | null;
+      capacity: number;
+      /** @description Approved players, including a playing host */
+      confirmedPlayers: number;
+      /** @description capacity − confirmedPlayers */
+      availableSeats: number;
+      hostParticipates: boolean;
+      format: components['schemas']['FormatSummaryDto'];
+      /** @enum {string} */
+      viewerRole: 'host' | 'participant' | 'requester' | 'visitor';
+      version: number;
+      host: components['schemas']['SessionHostDto'];
+      description: string | null;
+      playLanguage: string;
+      playStyleNotes: string | null;
+      accessibilityNotes: string | null;
+      /** @description Host only; never the address (see /location) */
+      venue: components['schemas']['SessionVenueDto'] | null;
+      /** @description Typed format selection (formats.md "Session format selection"); validated against the catalogue revision and profile host fields. Max 8 KiB. */
+      formatSelection: {
+        [key: string]: unknown;
+      };
+      groups: components['schemas']['SessionGroupDto'][];
+      /** @enum {string|null} */
+      cancelReason: 'HOST_CANCELLED' | 'HOST_UNAVAILABLE' | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      /** Format: date-time */
+      publishedAt: string | null;
+    };
+    UpdateSessionRequestDto: {
+      /** @description Session version the edit is based on */
+      expectedVersion: number;
+      /** Format: uuid */
+      venueId?: string;
+      title?: string;
+      description?: string | null;
+      playLanguage?: string;
+      playStyleNotes?: string | null;
+      accessibilityNotes?: string | null;
+      /** Format: date-time */
+      startsAt?: string;
+      /** Format: date-time */
+      endsAt?: string;
+      capacity?: number;
+      hostParticipates?: boolean;
+      /** @description Typed format selection (formats.md "Session format selection"); validated against the catalogue revision and profile host fields. Max 8 KiB. */
+      formatSelection?: {
+        [key: string]: unknown;
+      };
+    };
+    SessionVersionRequestDto: {
+      expectedVersion: number;
+    };
+    CancelSessionRequestDto: {
+      /** @description Optional: cancellation is a safety action applied to the latest state */
+      expectedVersion?: number;
+    };
+    SessionLocationDto: {
+      venueName: string;
+      /** @enum {string} */
+      venueCategory: 'public_space' | 'private_home';
+      address: string;
+      latitude: number;
+      longitude: number;
+    };
+    SessionCardDto: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      /** @enum {string} */
+      lifecycle: 'draft' | 'published' | 'cancelled' | 'completed';
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      /** @example Europe/Rome */
+      timezone: string;
+      city: components['schemas']['SessionCityDto'] | null;
+      capacity: number;
+      /** @description Approved players, including a playing host */
+      confirmedPlayers: number;
+      /** @description capacity − confirmedPlayers */
+      availableSeats: number;
+      hostParticipates: boolean;
+      format: components['schemas']['FormatSummaryDto'];
+      /** @enum {string} */
+      viewerRole: 'host' | 'participant' | 'requester' | 'visitor';
+    };
+    SessionListDto: {
+      sessions: components['schemas']['SessionCardDto'][];
     };
   };
   responses: never;
@@ -1211,6 +1884,770 @@ export interface operations {
       };
       /** @description LAST_IDENTITY */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  searchLocations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LocationSearchRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LocationSearchResponseDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description RATE_LIMITED */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description GEOCODING_UNAVAILABLE */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  listMyVenues: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VenueListDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  createVenue: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateVenueRequestDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VenueDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description VENUE_LIMIT_REACHED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description CITY_UNRESOLVED */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description GEOCODING_UNAVAILABLE */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  deleteVenue: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  updateVenue: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateVenueRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VenueDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description Stale revision */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  listFormats: {
+    parameters: {
+      query?: {
+        /** @description Name or alias (2-100 characters) */
+        q?: string;
+        family?:
+          | 'constructed'
+          | 'commander'
+          | 'limited'
+          | 'cube'
+          | 'multiplayer'
+          | 'teams'
+          | 'asymmetric'
+          | 'cooperative'
+          | 'community'
+          | 'historical'
+          | 'highlander'
+          | 'digital'
+          | 'custom';
+        medium?: 'paper' | 'device-play';
+        lifecycle?: 'active' | 'historical' | 'retired';
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FormatCatalogueDto'];
+        };
+      };
+      /** @description Catalogue revision unchanged */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  getFormatRevision: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        code: string;
+        revision: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FormatRevisionDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  suggestFormat: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FormatSuggestionRequestDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FormatSuggestionDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description SUGGESTION_LIMIT_REACHED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  createSession: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description UUIDv7 generated once per creation attempt */
+        'Idempotency-Key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateSessionRequestDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SessionDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description DRAFT_LIMIT_REACHED, MEMBERSHIP_LIMIT_REACHED, FORMAT_PROFILE_CHANGED, IDEMPOTENCY_CONFLICT */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description CONTENT_NOT_ALLOWED, UNSUPPORTED_FORMAT_SCHEMA */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  getSession: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SessionDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  updateSession: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateSessionRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SessionDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description CONFLICT (stale version or capacity below confirmed), TABLE_FULL, SESSION_CLOSED, FORMAT_PROFILE_CHANGED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  publishSession: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SessionVersionRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SessionDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description PUBLISHED_LIMIT_REACHED, CONFLICT, SESSION_CLOSED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  cancelSession: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CancelSessionRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SessionDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  getSessionLocation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SessionLocationDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  listMySessions: {
+    parameters: {
+      query?: {
+        role?: 'hosted' | 'requested' | 'confirmed';
+        status?: 'active' | 'history';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SessionListDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
         headers: {
           [name: string]: unknown;
         };

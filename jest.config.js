@@ -29,5 +29,10 @@ module.exports = {
     global: { statements: 80, branches: 75, functions: 80, lines: 80 },
     // Critical authentication logic (testing-strategy.md): 90% branches.
     './src/auth/{auth-client,auth-api,device-secrets,providers,apple-sign-in}.ts': { branches: 90, statements: 90 },
+    // Hosting contract and format setup mirror server rules: 90% branches.
+    './src/{api/hosting-api,features/hosting/format-setup,features/hosting/hosting-errors}.ts': {
+      branches: 90,
+      statements: 90,
+    },
   },
 };
