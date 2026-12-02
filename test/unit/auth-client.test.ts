@@ -40,12 +40,22 @@ function setup(stored: string | null = null) {
     googleWebClientId: 'web-id',
     platform: 'android',
   });
-  return { client, api, google, storedToken: () => refreshToken };
+  return { client, api, google, secrets, storedToken: () => refreshToken };
 }
 
 describe('AuthClient', () => {
   it('starts signed out without a stored refresh token', async () => {
     const { client, api } = setup();
+    await client.restore();
+    expect(client.getState()).toEqual({ status: 'signed-out' });
+    expect(api.refresh).not.toHaveBeenCalled();
+  });
+
+  it('ends signed out when device storage cannot be read', async () => {
+    const { client, api, secrets } = setup();
+    secrets.refreshToken.get = async () => {
+      throw new Error('keychain unavailable');
+    };
     await client.restore();
     expect(client.getState()).toEqual({ status: 'signed-out' });
     expect(api.refresh).not.toHaveBeenCalled();

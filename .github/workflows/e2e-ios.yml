@@ -74,7 +74,8 @@ jobs:
           npm ci
           npm run build
           npm run migration:run
-          nohup node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &
+          # Real API + controlled issuer keys and the test-only token route.
+          nohup npm run e2e:server > "$RUNNER_TEMP/api.log" 2>&1 &
           for i in $(seq 1 30); do
             curl -fsS http://localhost:3000/health/ready && break
             sleep 1
@@ -86,9 +87,11 @@ jobs:
             echo "- API: \`$(git rev-parse HEAD)\` ($API_REF)"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Build simulator app (Release, unsigned)
+      - name: Build simulator app (Release, ad-hoc signed)
         env:
           APP_VARIANT: staging
+          # E2E-only build: Google sign-in is answered by the E2E test API.
+          APP_E2E_AUTH: "true"
           EXPO_PUBLIC_API_BASE_URL: http://localhost:3000
         run: |
           npm ci
@@ -98,7 +101,10 @@ jobs:
           xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" \
             -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tail -50
+            -derivedDataPath build \n            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \n            | tail -50
+          # Ad-hoc ("sign to run locally") signing gives the simulator app its
+          # application identifier, which the keychain (expo-secure-store)
+          # requires; unsigned builds cannot read or write secrets.
           APP_PATH=$(find build/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
           echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
 

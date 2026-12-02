@@ -92,13 +92,18 @@ export class AuthClient {
   }
 
   /** App start: resume a stored session with one refresh, else signed out. */
+  /**
+   * Restores a stored session once at start. Any failure (unreadable device
+   * storage included) ends signed out instead of leaving the app loading.
+   */
   async restore(): Promise<void> {
-    const stored = await this.secrets.refreshToken.get();
-    if (!stored) {
-      this.setState({ status: 'signed-out' });
-      return;
+    try {
+      const stored = await this.secrets.refreshToken.get();
+      if (stored && (await this.refresh())) return;
+    } catch {
+      // Fall through: the user can still sign in again.
     }
-    if (!(await this.refresh())) this.setState({ status: 'signed-out' });
+    this.setState({ status: 'signed-out' });
   }
 
   async signInWithGoogle(): Promise<void> {
