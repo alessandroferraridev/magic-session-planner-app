@@ -8,6 +8,20 @@ export type UpdateMe = Schemas['UpdateMeRequestDto'];
 export type AuthSessionList = Schemas['AuthSessionListDto'];
 export type IdentityList = Schemas['IdentityListDto'];
 export type StartResponse = Schemas['AuthStartResponseDto'];
+export type ProviderId = 'google' | 'apple';
+export type IdentityChange = Schemas['IdentityChangeRequestDto'];
+
+export interface StartInput {
+  installationId: string;
+  platform: 'android' | 'ios';
+  codeChallenge: string;
+}
+
+export interface TransactionProof {
+  transactionId: string;
+  codeVerifier: string;
+  installationId: string;
+}
 
 // Compile-time checks that these routes exist in the generated contract.
 const ROUTES = {
@@ -20,6 +34,10 @@ const ROUTES = {
   sessions: '/v1/me/auth-sessions',
   session: '/v1/me/auth-sessions/{id}',
   identities: '/v1/me/identities',
+  complete: '/v1/auth/complete',
+  identityStart: '/v1/me/identities/{provider}/start',
+  identityLink: '/v1/me/identities/{provider}/link',
+  identity: '/v1/me/identities/{provider}',
 } as const satisfies Record<string, keyof paths>;
 
 const withParam = (route: string, name: string, value: string) =>
@@ -35,10 +53,7 @@ function ensureObject<T>(value: unknown, required: readonly string[]): T {
 
 export function createAuthApi(baseUrl: string | null) {
   return {
-    async start(
-      provider: 'google',
-      input: { installationId: string; platform: 'android' | 'ios'; codeChallenge: string },
-    ) {
+    async start(provider: ProviderId, input: StartInput) {
       return ensureObject<StartResponse>(
         await requestJson(baseUrl, withParam(ROUTES.start, 'provider', provider), {
           method: 'POST',
@@ -48,13 +63,8 @@ export function createAuthApi(baseUrl: string | null) {
       );
     },
     async exchange(
-      provider: 'google',
-      input: {
-        transactionId: string;
-        codeVerifier: string;
-        installationId: string;
-        idToken: string;
-      },
+      provider: ProviderId,
+      input: TransactionProof & { idToken: string; authorizationCode?: string },
     ) {
       return ensureObject<AuthTokens>(
         await requestJson(baseUrl, withParam(ROUTES.exchange, 'provider', provider), {
@@ -105,6 +115,44 @@ export function createAuthApi(baseUrl: string | null) {
         await requestJson(baseUrl, ROUTES.identities, { accessToken }),
         ['identities'],
       );
+    },
+    /** Apple on Android: redeem the browser completion code. */
+    async complete(input: TransactionProof & { completionCode: string }) {
+      return ensureObject<AuthTokens>(
+        await requestJson(baseUrl, ROUTES.complete, { method: 'POST', body: input }),
+        ['accessToken', 'refreshToken', 'user'],
+      );
+    },
+    async startIdentityChange(
+      accessToken: string,
+      provider: ProviderId,
+      input: StartInput & { action: 'link' | 'unlink' },
+    ) {
+      return ensureObject<StartResponse>(
+        await requestJson(baseUrl, withParam(ROUTES.identityStart, 'provider', provider), {
+          method: 'POST',
+          body: input,
+          accessToken,
+        }),
+        ['transactionId', 'nonce', 'expiresAt'],
+      );
+    },
+    async link(accessToken: string, provider: ProviderId, input: IdentityChange) {
+      return ensureObject<IdentityList>(
+        await requestJson(baseUrl, withParam(ROUTES.identityLink, 'provider', provider), {
+          method: 'POST',
+          body: input,
+          accessToken,
+        }),
+        ['identities'],
+      );
+    },
+    async unlink(accessToken: string, provider: ProviderId, input: IdentityChange) {
+      await requestJson(baseUrl, withParam(ROUTES.identity, 'provider', provider), {
+        method: 'DELETE',
+        body: input,
+        accessToken,
+      });
     },
   };
 }

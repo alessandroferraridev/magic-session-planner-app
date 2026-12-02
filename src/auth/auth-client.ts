@@ -1,5 +1,21 @@
 import { ApiError } from '@/api/http-client';
-import type { AuthApi, AuthTokens } from './auth-api';
+import type {
+  AuthApi,
+  AuthTokens,
+  IdentityChange,
+  IdentityList,
+  ProviderId,
+  StartResponse,
+} from './auth-api';
+import { AppleSignInError, type AppleSignInAdapter } from './apple-sign-in';
+
+/** Used where the build cannot perform Apple (APP_APPLE_SIGN_IN=false). */
+export const unavailableApple: AppleSignInAdapter = {
+  native: () => Promise.reject(new AppleSignInError('ERR_UNAVAILABLE')),
+  browser: () => Promise.reject(new AppleSignInError('ERR_UNAVAILABLE')),
+};
+
+const other = (p: ProviderId): ProviderId => (p === 'google' ? 'apple' : 'google');
 
 /** Native provider boundary (Android Credential Manager today). */
 export interface GoogleSignInAdapter {
@@ -42,7 +58,13 @@ export class AuthClient {
     private readonly api: AuthApi,
     private readonly google: GoogleSignInAdapter,
     private readonly secrets: DeviceSecrets,
-    private readonly config: { googleWebClientId: string; platform: 'android' | 'ios' },
+    private readonly config: {
+      googleWebClientId: string;
+      platform: 'android' | 'ios';
+      /** Fixed app return route registered on the API (APPLE_APP_RETURN_URL). */
+      appleReturnUrl?: string;
+    },
+    private readonly apple: AppleSignInAdapter = unavailableApple,
   ) {}
 
   getState(): AuthState {
@@ -95,6 +117,98 @@ export class AuthClient {
       idToken,
     });
     await this.accept(tokens);
+  }
+
+  /** Apple: native on iOS; system browser plus completion code on Android. */
+  async signInWithApple(): Promise<void> {
+    const installationId = await this.secrets.installationId();
+    const { verifier, challenge } = await this.secrets.codeVerifier();
+    const start = await this.api.start('apple', {
+      installationId,
+      platform: this.config.platform,
+      codeChallenge: challenge,
+    });
+    const proof = { transactionId: start.transactionId, codeVerifier: verifier, installationId };
+    if (start.authorizationUrl) {
+      const completionCode = await this.apple.browser(
+        start.authorizationUrl,
+        this.config.appleReturnUrl ?? '',
+      );
+      await this.accept(await this.api.complete({ ...proof, completionCode }));
+      return;
+    }
+    const native = await this.apple.native(start.nonce);
+    await this.accept(await this.api.exchange('apple', { ...proof, ...native }));
+  }
+
+  /**
+   * Proofs for an identity change, all bound to the transaction nonce: the
+   * browser proof (Apple on Android) first, then native ones.
+   */
+  private async collectProofs(
+    start: StartResponse,
+    providers: ProviderId[],
+  ): Promise<Pick<IdentityChange, 'proofs' | 'completionCode'>> {
+    const result: Pick<IdentityChange, 'proofs' | 'completionCode'> = { proofs: {} };
+    for (const provider of providers) {
+      if (provider === 'apple' && start.authorizationUrl) {
+        result.completionCode = await this.apple.browser(
+          start.authorizationUrl,
+          this.config.appleReturnUrl ?? '',
+        );
+      } else if (provider === 'apple') {
+        result.proofs = { ...result.proofs, apple: await this.apple.native(start.nonce) };
+      } else {
+        const idToken = await this.google.signIn(this.config.googleWebClientId, start.nonce);
+        result.proofs = { ...result.proofs, google: { idToken } };
+      }
+    }
+    return result;
+  }
+
+  private async identityChange(
+    action: 'link' | 'unlink',
+    provider: ProviderId,
+    proofsOf: ProviderId[],
+    send: (token: string, body: IdentityChange) => Promise<IdentityList | void>,
+  ) {
+    const installationId = await this.secrets.installationId();
+    const { verifier, challenge } = await this.secrets.codeVerifier();
+    const start = await this.authorized((token) =>
+      this.api.startIdentityChange(token, provider, {
+        action,
+        installationId,
+        platform: this.config.platform,
+        codeChallenge: challenge,
+      }),
+    );
+    const proofs = await this.collectProofs(start, proofsOf);
+    return this.authorized((token) =>
+      send(token, {
+        transactionId: start.transactionId,
+        codeVerifier: verifier,
+        installationId,
+        ...proofs,
+      }),
+    );
+  }
+
+  /** Links `provider` with fresh proofs of the current and the new identity. */
+  async linkProvider(provider: ProviderId): Promise<IdentityList> {
+    return (await this.identityChange('link', provider, [other(provider), provider], (t, b) =>
+      this.api.link(t, provider, b),
+    )) as IdentityList;
+  }
+
+  /**
+   * Unlinks `provider` with a fresh proof of the remaining one. The API
+   * revokes every session, so this device signs out too.
+   */
+  async unlinkProvider(provider: ProviderId): Promise<void> {
+    await this.identityChange('unlink', provider, [other(provider)], (t, b) =>
+      this.api.unlink(t, provider, b),
+    );
+    await this.endSession();
   }
 
   /** Serialized rotation; resolves false (and signs out) when the session ended. */

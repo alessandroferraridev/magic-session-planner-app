@@ -14,7 +14,9 @@ import {
 } from '../../modules/google-credential-sign-in';
 import { apiBaseUrl } from '@/config/env';
 import { createAuthApi, type AuthApi } from './auth-api';
-import { AuthClient, type AuthState } from './auth-client';
+import { appleSignIn } from './apple-sign-in';
+import { AuthClient, unavailableApple, type AuthState } from './auth-client';
+import { buildAuthProviders } from './providers';
 import { createCodeVerifier, getInstallationId, refreshTokenStore } from './device-secrets';
 
 interface AuthContextValue {
@@ -29,6 +31,12 @@ export function googleWebClientId(extra: unknown = Constants.expoConfig?.extra):
   return typeof id === 'string' ? id : '';
 }
 
+/** Fixed app return route of the Apple browser flow (must match the API's APPLE_APP_RETURN_URL). */
+export function appleReturnUrl(extra: unknown = Constants.expoConfig?.extra): string {
+  const url = (extra as { appleReturnUrl?: unknown } | undefined)?.appleReturnUrl;
+  return typeof url === 'string' ? url : '';
+}
+
 export function createDefaultAuth(baseUrl: string | null = apiBaseUrl): AuthContextValue {
   const api = createAuthApi(baseUrl);
   const client = new AuthClient(
@@ -39,7 +47,13 @@ export function createDefaultAuth(baseUrl: string | null = apiBaseUrl): AuthCont
       codeVerifier: createCodeVerifier,
       refreshToken: refreshTokenStore,
     },
-    { googleWebClientId: googleWebClientId(), platform: Platform.OS === 'ios' ? 'ios' : 'android' },
+    {
+      googleWebClientId: googleWebClientId(),
+      platform: Platform.OS === 'ios' ? 'ios' : 'android',
+      appleReturnUrl: appleReturnUrl(),
+    },
+    // Apple only in builds made with APP_APPLE_SIGN_IN=true.
+    buildAuthProviders().includes('apple') ? appleSignIn : unavailableApple,
   );
   return { client, api };
 }

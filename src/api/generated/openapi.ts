@@ -55,6 +55,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/auth/complete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Redeem the one-time browser completion code (Apple on Android) with the app-held verifier */
+    post: operations['completeBrowserSignIn'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/apple/notifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Apple-signed server-to-server account events (no application credential) */
+    post: operations['appleServerNotification'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/auth/{provider}/start': {
     parameters: {
       query?: never;
@@ -209,6 +243,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/me/identities/{provider}/start': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Create the single-use transaction for linking or unlinking a provider */
+    post: operations['startIdentityChange'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/identities/{provider}/link': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Link a provider with fresh proofs of the current and the new identity */
+    post: operations['linkIdentity'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/identities/{provider}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Unlink a provider with a fresh proof of the remaining one; revokes every session */
+    delete: operations['unlinkIdentity'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -258,24 +343,31 @@ export interface components {
       /** @description Sign-in providers enabled in this deployment, in display order */
       providers: components['schemas']['AuthProviderDto'][];
     };
-    AuthStartRequestDto: {
-      /**
-       * Format: uuid
-       * @description Random per-install ID kept in secure storage
-       */
-      installationId: string;
-      /** @enum {string} */
-      platform: 'android' | 'ios';
-      /** @description base64url(SHA-256(codeVerifier)), 43 characters; the verifier stays on the device */
-      codeChallenge: string;
-    };
-    AuthStartResponseDto: {
+    AuthCompleteRequestDto: {
       /** Format: uuid */
       transactionId: string;
-      /** @description Pass to the provider SDK; it must come back inside the ID token */
-      nonce: string;
+      codeVerifier: string;
+      /** Format: uuid */
+      installationId: string;
+      /** @description One-time code from the app return URL, valid 60 seconds */
+      completionCode: string;
+    };
+    AuthUserSummaryDto: {
+      /** Format: uuid */
+      id: string;
+      /** @description False until the 18+ declaration, policy acknowledgement and display name are complete */
+      onboardingComplete: boolean;
+    };
+    AuthTokensDto: {
+      /** @description RS256 JWT, 15 minutes; keep in memory only */
+      accessToken: string;
       /** Format: date-time */
-      expiresAt: string;
+      accessTokenExpiresAt: string;
+      /** @description Opaque single-use secret; store in secure storage */
+      refreshToken: string;
+      /** Format: date-time */
+      refreshTokenExpiresAt: string;
+      user: components['schemas']['AuthUserSummaryDto'];
     };
     FieldErrorDto: {
       /** @example radiusKm */
@@ -316,12 +408,41 @@ export interface components {
         | 'REFRESH_TOKEN_INVALID'
         | 'ACCOUNT_UNAVAILABLE'
         | 'ONBOARDING_REQUIRED'
-        | 'POLICY_VERSION_OUTDATED';
+        | 'POLICY_VERSION_OUTDATED'
+        | 'IDENTITY_ALREADY_LINKED'
+        | 'PROVIDER_ALREADY_LINKED'
+        | 'IDENTITY_NOT_LINKED'
+        | 'LAST_IDENTITY';
       /** @example Request validation failed */
       message: string;
       fieldErrors?: components['schemas']['FieldErrorDto'][];
       /** @example 0b5d8a52-4c1f-4c53-9c4d-6f2f1a0b7c11 */
       requestId: string;
+    };
+    AppleNotificationDto: {
+      /** @description Apple-signed JWT carrying the server-to-server event */
+      payload: string;
+    };
+    AuthStartRequestDto: {
+      /**
+       * Format: uuid
+       * @description Random per-install ID kept in secure storage
+       */
+      installationId: string;
+      /** @enum {string} */
+      platform: 'android' | 'ios';
+      /** @description base64url(SHA-256(codeVerifier)), 43 characters; the verifier stays on the device */
+      codeChallenge: string;
+    };
+    AuthStartResponseDto: {
+      /** Format: uuid */
+      transactionId: string;
+      /** @description Pass to the provider SDK; it must come back inside the ID token */
+      nonce: string;
+      /** Format: date-time */
+      expiresAt: string;
+      /** @description Browser flows only (Apple on Android): open in the system browser; the app return carries only a one-time completion code */
+      authorizationUrl?: string;
     };
     AuthExchangeRequestDto: {
       /** Format: uuid */
@@ -332,23 +453,8 @@ export interface components {
       installationId: string;
       /** @description OpenID Connect ID token returned by the provider SDK */
       idToken: string;
-    };
-    AuthUserSummaryDto: {
-      /** Format: uuid */
-      id: string;
-      /** @description False until the 18+ declaration, policy acknowledgement and display name are complete */
-      onboardingComplete: boolean;
-    };
-    AuthTokensDto: {
-      /** @description RS256 JWT, 15 minutes; keep in memory only */
-      accessToken: string;
-      /** Format: date-time */
-      accessTokenExpiresAt: string;
-      /** @description Opaque single-use secret; store in secure storage */
-      refreshToken: string;
-      /** Format: date-time */
-      refreshTokenExpiresAt: string;
-      user: components['schemas']['AuthUserSummaryDto'];
+      /** @description Apple on iOS only: the authorization code, exchanged for the grant needed to revoke Apple access on unlink/deletion */
+      authorizationCode?: string;
     };
     RefreshRequestDto: {
       refreshToken: string;
@@ -400,6 +506,43 @@ export interface components {
     };
     IdentityListDto: {
       identities: components['schemas']['IdentityDto'][];
+    };
+    IdentityStartRequestDto: {
+      /**
+       * Format: uuid
+       * @description Random per-install ID kept in secure storage
+       */
+      installationId: string;
+      /** @enum {string} */
+      platform: 'android' | 'ios';
+      /** @description base64url(SHA-256(codeVerifier)), 43 characters; the verifier stays on the device */
+      codeChallenge: string;
+      /**
+       * @description link: prove the current and the new provider; unlink: prove the provider that remains
+       * @enum {string}
+       */
+      action: 'link' | 'unlink';
+    };
+    ProviderProofDto: {
+      /** @description ID token carrying the transaction nonce */
+      idToken: string;
+      /** @description Apple on iOS when linking Apple: authorization code */
+      authorizationCode?: string;
+    };
+    ProviderProofsDto: {
+      google?: components['schemas']['ProviderProofDto'];
+      apple?: components['schemas']['ProviderProofDto'];
+    };
+    IdentityChangeRequestDto: {
+      /** Format: uuid */
+      transactionId: string;
+      codeVerifier: string;
+      /** Format: uuid */
+      installationId: string;
+      /** @description Native proofs per provider, each issued within five minutes */
+      proofs?: components['schemas']['ProviderProofsDto'];
+      /** @description Completion code of a browser proof (Apple on Android) */
+      completionCode?: string;
     };
   };
   responses: never;
@@ -477,6 +620,71 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['AuthProvidersDto'];
+        };
+      };
+    };
+  };
+  completeBrowserSignIn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AuthCompleteRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthTokensDto'];
+        };
+      };
+      /** @description AUTH_TRANSACTION_INVALID */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description PROVIDER_CREDENTIAL_INVALID */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  appleServerNotification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AppleNotificationDto'];
+      };
+    };
+    responses: {
+      /** @description PROVIDER_CREDENTIAL_INVALID */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
         };
       };
     };
@@ -840,6 +1048,169 @@ export interface operations {
       };
       /** @description ONBOARDING_REQUIRED or other forbidden state */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  startIdentityChange: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        provider: 'google' | 'apple';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['IdentityStartRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthStartResponseDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  linkIdentity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        provider: 'google' | 'apple';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['IdentityChangeRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IdentityListDto'];
+        };
+      };
+      /** @description PROVIDER_CREDENTIAL_INVALID */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description IDENTITY_ALREADY_LINKED or PROVIDER_ALREADY_LINKED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description RATE_LIMITED */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  unlinkIdentity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        provider: 'google' | 'apple';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['IdentityChangeRequestDto'];
+      };
+    };
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description PROVIDER_CREDENTIAL_INVALID */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description IDENTITY_NOT_LINKED */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description LAST_IDENTITY */
+      409: {
         headers: {
           [name: string]: unknown;
         };

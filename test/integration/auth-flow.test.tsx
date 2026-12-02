@@ -1,4 +1,7 @@
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import Constants from 'expo-constants';
+import { Alert } from 'react-native';
+import type { AppleSignInAdapter } from '@/auth/apple-sign-in';
 import { createAuthApi } from '@/auth/auth-api';
 import { AuthClient } from '@/auth/auth-client';
 import { AuthProvider } from '@/auth/AuthProvider';
@@ -120,7 +123,11 @@ afterEach(() => {
   clients.splice(0).forEach((c) => c.clear());
 });
 
-function renderWith(ui: React.ReactElement, googleSignIn = jest.fn(async () => 'google-id-token')) {
+function renderWith(
+  ui: React.ReactElement,
+  googleSignIn = jest.fn(async () => 'google-id-token'),
+  apple?: AppleSignInAdapter,
+) {
   const api = createAuthApi(API);
   const client = new AuthClient(
     api,
@@ -130,7 +137,8 @@ function renderWith(ui: React.ReactElement, googleSignIn = jest.fn(async () => '
       codeVerifier: async () => ({ verifier: 'v'.repeat(43), challenge: 'c'.repeat(43) }),
       refreshToken: refreshTokenStore,
     },
-    { googleWebClientId: 'web-id', platform: 'android' },
+    { googleWebClientId: 'web-id', platform: 'android', appleReturnUrl: 'msp://auth/apple' },
+    apple,
   );
   const queryClient = createQueryClient();
   clients.push(queryClient);
@@ -240,5 +248,117 @@ describe('settings', () => {
       calls.some((c) => c.key === 'POST /v1/auth/logout' && c.auth === 'Bearer access-1'),
     ).toBe(true);
     expect(await refreshTokenStore.get()).toBeNull();
+  });
+});
+
+describe('sign-in methods with Apple enabled', () => {
+  const extra = (Constants.expoConfig ?? {}) as { extra?: Record<string, unknown> };
+  let previous: Record<string, unknown> | undefined;
+  const apple: AppleSignInAdapter = {
+    native: jest.fn(async () => ({ idToken: 'apple-id', authorizationCode: 'apple-code' })),
+    browser: jest.fn(async () => 'k'.repeat(43)),
+  };
+
+  beforeEach(() => {
+    previous = extra.extra;
+    extra.extra = { ...previous, buildAuthProviders: ['google', 'apple'] };
+    routes['GET /v1/auth/providers'] = () => ({
+      status: 200,
+      body: {
+        providers: [
+          { id: 'google', flows: { android: 'native', ios: 'native' } },
+          { id: 'apple', flows: { android: 'browser', ios: 'native' } },
+        ],
+      },
+    });
+    routes['POST /v1/auth/google/exchange'] = () => ({ status: 200, body: tokens(true) });
+    routes['POST /v1/me/identities/apple/start'] = () => ({
+      status: 200,
+      body: {
+        transactionId: 'tx-link',
+        nonce: 'nonce-link',
+        expiresAt: '',
+        authorizationUrl: 'https://appleid.apple.com/auth/authorize?state=tx-link',
+      },
+    });
+  });
+
+  afterEach(() => {
+    extra.extra = previous;
+  });
+
+  it('offers Apple on sign-in and explains the single-method risk', async () => {
+    const { view } = renderWith(<AuthGate />, undefined, apple);
+    await view;
+    expect(await screen.findByRole('button', { name: 'Continue with Apple' })).toBeOnTheScreen();
+  });
+
+  it('links Apple with both proofs and shows a cross-account refusal', async () => {
+    routes['POST /v1/me/identities/apple/link'] = () => ({
+      status: 409,
+      body: { code: 'IDENTITY_ALREADY_LINKED' },
+    });
+    const { client, view } = renderWith(<SettingsScreen />, undefined, apple);
+    await view;
+    await client.signInWithGoogle();
+    expect(await screen.findByTestId('only-method')).toHaveTextContent(
+      /only sign-in method.*Link a second/,
+    );
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Link Apple' }));
+    expect(await screen.findByTestId('identity-error')).toHaveTextContent(/never merged/);
+    const link = calls.find((c) => c.key === 'POST /v1/me/identities/apple/link');
+    expect(link?.body).toMatchObject({
+      transactionId: 'tx-link',
+      completionCode: 'k'.repeat(43),
+      proofs: { google: { idToken: 'google-id-token' } },
+    });
+
+    routes['POST /v1/me/identities/apple/link'] = () => ({
+      status: 200,
+      body: {
+        identities: [
+          { provider: 'google', linkedAt: '' },
+          { provider: 'apple', linkedAt: '' },
+        ],
+      },
+    });
+    await user.press(screen.getByRole('button', { name: 'Link Apple' }));
+    expect(await screen.findByRole('button', { name: 'Remove Apple' })).toBeOnTheScreen();
+    expect(screen.getByTestId('linked-providers')).toHaveTextContent('Google, Apple');
+  });
+
+  it('confirms before unlinking and signs out everywhere afterwards', async () => {
+    routes['GET /v1/me/identities'] = () => ({
+      status: 200,
+      body: {
+        identities: [
+          { provider: 'google', linkedAt: '' },
+          { provider: 'apple', linkedAt: '' },
+        ],
+      },
+    });
+    routes['POST /v1/me/identities/google/start'] = routes[
+      'POST /v1/me/identities/apple/start'
+    ] as Route;
+    routes['DELETE /v1/me/identities/google'] = () => ({ status: 204 });
+    const alert = jest.spyOn(Alert, 'alert');
+    const { client, view } = renderWith(<SettingsScreen />, undefined, apple);
+    await view;
+    await client.signInWithGoogle();
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Remove Google' }));
+    const [title, body, buttons] = alert.mock.calls.at(-1) as [
+      string,
+      string,
+      { onPress?: () => void }[],
+    ];
+    expect(title).toBe('Remove Google?');
+    expect(body).toMatch(/Every device, including this one, will be signed out/);
+    buttons[1]?.onPress?.();
+    await waitFor(() => expect(client.getState()).toEqual({ status: 'signed-out' }));
+    const unlink = calls.find((c) => c.key === 'DELETE /v1/me/identities/google');
+    expect(unlink?.body).toMatchObject({ completionCode: 'k'.repeat(43) });
+    alert.mockRestore();
   });
 });
