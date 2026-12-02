@@ -18,6 +18,8 @@ const en = {
     notReady: 'The API is running but the database is not ready',
     lastChecked: 'Last checked at {{time}}',
     server: 'Server: {{host}}',
+    signInLabel: 'Sign-in methods',
+    signInNone: 'Not available',
     errorTitle: 'Cannot reach the API',
     errors: {
       configuration: 'The API address is not configured for this build.',
@@ -50,6 +52,8 @@ const it: Translation = {
     notReady: "L'API è attiva ma il database non è pronto",
     lastChecked: 'Ultima verifica alle {{time}}',
     server: 'Server: {{host}}',
+    signInLabel: 'Metodi di accesso',
+    signInNone: 'Non disponibili',
     errorTitle: "Impossibile raggiungere l'API",
     errors: {
       configuration: "L'indirizzo dell'API non è configurato per questa build.",

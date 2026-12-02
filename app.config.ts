@@ -5,6 +5,10 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  * production uses the base identifiers and scheme; staging (default for
  * development, test and E2E builds) appends `.staging` / `-staging` so both
  * can be installed side by side.
+ *
+ * Sign in with Apple is prepared but disabled: APP_APPLE_SIGN_IN=true adds the
+ * iOS capability (requires the paid Apple Developer Program) and lets the app
+ * show Apple when the API also enables it.
  */
 type Variant = 'production' | 'staging';
 
@@ -17,18 +21,34 @@ function resolveVariant(value: string | undefined): Variant {
   throw new Error(`Unsupported APP_VARIANT "${value}" (use staging or production)`);
 }
 
+function resolveBuildNumber(value: string | undefined): number {
+  if (value === undefined || value === '') return 1;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 1 || n > 2_100_000_000) {
+    throw new Error(`APP_BUILD_NUMBER must be a positive integer, got "${value}"`);
+  }
+  return n;
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = resolveVariant(process.env.APP_VARIANT);
   const production = variant === 'production';
   const id = production ? BASE_ID : `${BASE_ID}.staging`;
+  const appleSignIn = process.env.APP_APPLE_SIGN_IN === 'true';
+  const buildNumber = resolveBuildNumber(process.env.APP_BUILD_NUMBER);
 
   return {
     ...config,
     name: production ? 'Magic Session Planner' : 'MSP Staging',
     slug: 'magic-session-planner',
     scheme: production ? BASE_SCHEME : `${BASE_SCHEME}-staging`,
-    ios: { ...config.ios, bundleIdentifier: id },
-    android: { ...config.android, package: id },
+    ios: {
+      ...config.ios,
+      bundleIdentifier: id,
+      buildNumber: String(buildNumber),
+      usesAppleSignIn: appleSignIn,
+    },
+    android: { ...config.android, package: id, versionCode: buildNumber },
     plugins: [
       ...(config.plugins ?? []),
       [
@@ -38,7 +58,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           android: { usesCleartextTraffic: !production },
         },
       ],
+      './plugins/with-release-signing.js',
     ],
-    extra: { ...config.extra, appVariant: variant },
+    extra: {
+      ...config.extra,
+      appVariant: variant,
+      // Providers this binary can perform; the API decides which are enabled.
+      buildAuthProviders: appleSignIn ? ['google', 'apple'] : ['google'],
+    },
   };
 };

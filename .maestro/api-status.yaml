@@ -18,6 +18,11 @@ tags:
 - assertVisible: "Everything is working|Tutto funziona"
 - assertNotVisible:
     id: status-error
+# Sign-in methods come from GET /v1/auth/providers; Apple stays hidden.
+- assertVisible:
+    id: sign-in-methods
+- assertVisible: ".*Google.*"
+- assertNotVisible: ".*Apple.*"
 
 # Explicit re-check issues a new request and returns to the same state.
 - tapOn:

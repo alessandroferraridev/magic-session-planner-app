@@ -1,0 +1,91 @@
+name: Android APK
+
+# Internal distribution (no store publication): every push to dev builds a
+# staging release APK against the staging API, signs it with the project's
+# release key and publishes it on the rolling "staging-latest" pre-release.
+# Testers install it directly; Apple and store builds are out of scope.
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build signed staging APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: android-release
+    env:
+      APP_VARIANT: staging
+      APP_BUILD_NUMBER: ${{ github.run_number }}
+      EXPO_PUBLIC_API_BASE_URL: https://msp-api-staging.vercel.app
+      RELEASE_TAG: staging-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Restore release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::release keystore secret missing"; exit 1; }
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "MSP_RELEASE_STORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+
+      - name: Build release APK
+        env:
+          MSP_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          MSP_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          npm ci
+          npx expo prebuild --platform android --no-install
+          cd android
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Verify the release signature
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK" | tee "$RUNNER_TEMP/certs.txt"
+          # Expected release certificate (see the app README).
+          grep -qi "SHA-256 digest: 028d453ba97870a19be129b6836160fa69f025413ec358ee9a9ee5cc27368c9e" "$RUNNER_TEMP/certs.txt" \
+            || { echo "::error::APK is not signed with the project release key"; exit 1; }
+          cp "$APK" "$RUNNER_TEMP/msp-staging-${APP_BUILD_NUMBER}.apk"
+          rm -f "$RUNNER_TEMP/release.keystore"
+
+      - name: Publish to the staging-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Internal staging build ${APP_BUILD_NUMBER} from \`${GITHUB_SHA}\` (API: ${EXPO_PUBLIC_API_BASE_URL}). Not published on any store. Install by enabling installs from unknown sources; uninstall builds signed with other keys first."
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            git tag -f "$RELEASE_TAG" "$GITHUB_SHA"
+            git push -f origin "refs/tags/$RELEASE_TAG"
+            gh release edit "$RELEASE_TAG" --prerelease --title "Staging APK (build ${APP_BUILD_NUMBER})" --notes "$NOTES"
+          else
+            gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --prerelease \
+              --title "Staging APK (build ${APP_BUILD_NUMBER})" --notes "$NOTES"
+          fi
+          # Keep one APK: remove previous builds, then upload this one.
+          for asset in $(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name'); do
+            gh release delete-asset "$RELEASE_TAG" "$asset" --yes
+          done
+          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/msp-staging-${APP_BUILD_NUMBER}.apk" --clobber
+          echo "APK: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${RELEASE_TAG}" >> "$GITHUB_STEP_SUMMARY"

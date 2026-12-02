@@ -8,11 +8,25 @@ import { DATABASE_DOWN, fakeResponse, READY, SCHEMA_PENDING } from '../support/f
 
 const API = 'http://192.168.1.20:3000';
 
+const GOOGLE = { id: 'google', flows: { android: 'native', ios: 'native' } };
+const APPLE = { id: 'apple', flows: { android: 'browser', ios: 'native' } };
+
 let fetchMock: jest.SpiedFunction<typeof fetch>;
+/** Readiness responses; /v1/auth/providers is answered separately. */
+let readinessMock: jest.Mock<Promise<Response>, [string, RequestInit | undefined]>;
+let providersResponse: () => Promise<Response>;
 const clients: ReturnType<typeof createQueryClient>[] = [];
 
 beforeEach(() => {
-  fetchMock = jest.spyOn(globalThis, 'fetch');
+  readinessMock = jest.fn();
+  // The API enables both providers; this build supports Google only.
+  providersResponse = async () =>
+    fakeResponse({ status: 200, body: { providers: [GOOGLE, APPLE] } });
+  fetchMock = jest.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+    const url = String(input);
+    if (url.endsWith('/v1/auth/providers')) return providersResponse();
+    return readinessMock(url, init);
+  });
 });
 
 afterEach(() => {
@@ -35,7 +49,7 @@ async function renderScreen(apiBaseUrl: string | null = API, language?: 'en' | '
 describe('API status screen', () => {
   it('shows loading, then a connected database from the readiness endpoint', async () => {
     let resolve!: (response: Response) => void;
-    fetchMock.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    readinessMock.mockReturnValueOnce(new Promise((r) => (resolve = r)));
     await renderScreen();
 
     expect(screen.getByRole('header', { name: 'Server connection' })).toBeOnTheScreen();
@@ -48,12 +62,13 @@ describe('API status screen', () => {
     expect(screen.getByLabelText('API: Reachable')).toBeOnTheScreen();
     expect(screen.getByText('Server: 192.168.1.20:3000')).toBeOnTheScreen();
     expect(screen.getByText(/^Last checked at /)).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith(`${API}/health/ready`, expect.anything());
+    expect(readinessMock).toHaveBeenCalledTimes(1);
+    expect(readinessMock).toHaveBeenCalledWith(`${API}/health/ready`, expect.anything());
+    expect(fetchMock).toHaveBeenCalledWith(`${API}/v1/auth/providers`, expect.anything());
   });
 
   it('distinguishes a reachable API whose database is down', async () => {
-    fetchMock.mockResolvedValueOnce(fakeResponse({ status: 503, body: DATABASE_DOWN }));
+    readinessMock.mockResolvedValueOnce(fakeResponse({ status: 503, body: DATABASE_DOWN }));
     await renderScreen();
     expect(
       await screen.findByText('The API is running but the database is not ready'),
@@ -62,7 +77,7 @@ describe('API status screen', () => {
   });
 
   it('flags pending database migrations', async () => {
-    fetchMock.mockResolvedValueOnce(fakeResponse({ status: 503, body: SCHEMA_PENDING }));
+    readinessMock.mockResolvedValueOnce(fakeResponse({ status: 503, body: SCHEMA_PENDING }));
     await renderScreen();
     expect(await screen.findByText('Database update pending')).toBeOnTheScreen();
     expect(screen.getByLabelText('Database: Connected')).toBeOnTheScreen();
@@ -71,7 +86,7 @@ describe('API status screen', () => {
   it('shows an error and recovers only through explicit retry', async () => {
     jest.useFakeTimers();
     try {
-      fetchMock
+      readinessMock
         .mockRejectedValueOnce(new TypeError('Network request failed'))
         .mockResolvedValueOnce(fakeResponse({ status: 200, body: READY }));
       await renderScreen();
@@ -81,12 +96,12 @@ describe('API status screen', () => {
 
       // No polling or automatic retry: time passing triggers no request.
       await jest.advanceTimersByTimeAsync(5 * 60_000);
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(readinessMock).toHaveBeenCalledTimes(1);
 
       const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync });
       await user.press(screen.getByRole('button', { name: 'Try again' }));
       expect(await screen.findByText('Everything is working')).toBeOnTheScreen();
-      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(readinessMock).toHaveBeenCalledTimes(2);
       expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
     } finally {
       jest.useRealTimers();
@@ -94,13 +109,13 @@ describe('API status screen', () => {
   });
 
   it('maps server errors and invalid responses to specific messages', async () => {
-    fetchMock.mockResolvedValueOnce(
+    readinessMock.mockResolvedValueOnce(
       fakeResponse({ status: 500, body: { code: 'INTERNAL_ERROR', requestId: 'r' } }),
     );
     await renderScreen();
     expect(await screen.findByText('The server returned an unexpected error.')).toBeOnTheScreen();
 
-    fetchMock.mockResolvedValueOnce(fakeResponse({ status: 200, body: { status: 'ok' } }));
+    readinessMock.mockResolvedValueOnce(fakeResponse({ status: 200, body: { status: 'ok' } }));
     await userEvent.setup().press(screen.getByRole('button', { name: 'Try again' }));
     expect(
       await screen.findByText('The server sent a response the app does not understand.'),
@@ -121,7 +136,7 @@ describe('API status screen', () => {
       .mockReturnValueOnce([
         { languageCode: 'it', languageTag: 'it-IT' } as ReturnType<typeof getLocales>[number],
       ]);
-    fetchMock.mockResolvedValue(fakeResponse({ status: 200, body: READY }));
+    readinessMock.mockResolvedValue(fakeResponse({ status: 200, body: READY }));
     await renderScreen();
 
     expect(await screen.findByText('Tutto funziona')).toBeOnTheScreen();
@@ -133,11 +148,11 @@ describe('API status screen', () => {
     expect(await screen.findByText('Everything is working')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'English' })).toBeSelected();
     // Changing language re-renders from cache; it does not refetch.
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(readinessMock).toHaveBeenCalledTimes(1);
   });
 
   it('re-checks readiness when the user asks, even after success', async () => {
-    fetchMock
+    readinessMock
       .mockResolvedValueOnce(fakeResponse({ status: 200, body: READY }))
       .mockResolvedValueOnce(fakeResponse({ status: 503, body: DATABASE_DOWN }));
     await renderScreen();
@@ -145,6 +160,22 @@ describe('API status screen', () => {
 
     await userEvent.setup().press(screen.getByRole('button', { name: 'Check again' }));
     await waitFor(() => expect(screen.getByLabelText('Database: Not available')).toBeOnTheScreen());
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(readinessMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows only sign-in methods both enabled by the API and supported by this build', async () => {
+    readinessMock.mockResolvedValueOnce(fakeResponse({ status: 200, body: READY }));
+    await renderScreen();
+    expect(await screen.findByLabelText('Sign-in methods: Google')).toBeOnTheScreen();
+    expect(screen.queryByText(/Apple/)).not.toBeOnTheScreen();
+  });
+
+  it('reports sign-in methods as unavailable when the provider list fails', async () => {
+    providersResponse = async () => {
+      throw new TypeError('Network request failed');
+    };
+    readinessMock.mockResolvedValueOnce(fakeResponse({ status: 200, body: READY }));
+    await renderScreen(API, 'it');
+    expect(await screen.findByLabelText('Metodi di accesso: Non disponibili')).toBeOnTheScreen();
   });
 });
