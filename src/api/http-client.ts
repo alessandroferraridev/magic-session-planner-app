@@ -6,16 +6,23 @@ export class ApiError extends Error {
     readonly kind: ApiErrorKind,
     readonly status?: number,
     readonly code?: string,
+    /** Seconds from a Retry-After header, for throttling responses. */
+    readonly retryAfterSeconds?: number,
   ) {
-    super(`API request failed: ${kind}${status ? ` (${status})` : ''}`);
+    super(`API request failed: ${kind}${status ? ` (${status})` : ''}${code ? ` ${code}` : ''}`);
     this.name = 'ApiError';
   }
 }
 
 export const DEFAULT_TIMEOUT_MS = 10_000;
 
-export interface GetJsonOptions {
-  /** Statuses whose JSON body is a valid result (e.g. 503 for readiness). */
+export interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  /** Application access token (kept in memory only). */
+  accessToken?: string;
+  headers?: Record<string, string>;
+  /** Statuses whose body is a valid result (e.g. 503 for readiness). */
   acceptStatuses?: readonly number[];
   timeoutMs?: number;
   signal?: AbortSignal;
@@ -31,18 +38,23 @@ function errorCodeOf(body: unknown): string | undefined {
 }
 
 /**
- * Performs one GET request. There is deliberately no automatic retry: callers
- * retry only on explicit user action.
+ * Performs one request. There is deliberately no automatic retry: callers
+ * retry only on explicit user action (the auth layer refreshes once on 401).
+ * 204 responses resolve to null.
  */
-export async function getJson(
+export async function requestJson(
   baseUrl: string | null,
   path: string,
   {
-    acceptStatuses = [200],
+    method = 'GET',
+    body,
+    accessToken,
+    headers = {},
+    acceptStatuses = method === 'GET' ? [200] : [200, 204],
     timeoutMs = DEFAULT_TIMEOUT_MS,
     signal,
     fetchImpl = fetch,
-  }: GetJsonOptions = {},
+  }: RequestOptions = {},
 ): Promise<unknown> {
   if (!baseUrl) throw new ApiError('configuration');
 
@@ -58,8 +70,14 @@ export async function getJson(
   let response: Response;
   try {
     response = await fetchImpl(`${baseUrl}${path}`, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
+      method,
+      headers: {
+        Accept: 'application/json',
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        ...headers,
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       signal: controller.signal,
     });
   } catch (error) {
@@ -71,16 +89,33 @@ export async function getJson(
     signal?.removeEventListener('abort', forwardAbort);
   }
 
-  let body: unknown;
+  if (response.status === 204 && acceptStatuses.includes(204)) return null;
+
+  let parsed: unknown;
   try {
-    body = await response.json();
+    parsed = await response.json();
   } catch {
-    body = undefined;
+    parsed = undefined;
   }
 
   if (!acceptStatuses.includes(response.status)) {
-    throw new ApiError('http', response.status, errorCodeOf(body));
+    const retryAfter = Number(response.headers?.get?.('Retry-After'));
+    throw new ApiError(
+      'http',
+      response.status,
+      errorCodeOf(parsed),
+      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+    );
   }
-  if (body === undefined) throw new ApiError('invalid-response', response.status);
-  return body;
+  if (parsed === undefined) throw new ApiError('invalid-response', response.status);
+  return parsed;
+}
+
+/** GET returning JSON. */
+export function getJson(
+  baseUrl: string | null,
+  path: string,
+  options: Omit<RequestOptions, 'method' | 'body'> = {},
+): Promise<unknown> {
+  return requestJson(baseUrl, path, { ...options, method: 'GET' });
 }

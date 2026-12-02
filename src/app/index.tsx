@@ -1,6 +1,5 @@
-import { apiBaseUrl } from '@/config/env';
-import { ApiStatusScreen } from '@/features/system-status/ApiStatusScreen';
+import { AuthGate } from '@/features/auth/AuthScreens';
 
 export default function IndexRoute() {
-  return <ApiStatusScreen apiBaseUrl={apiBaseUrl} />;
+  return <AuthGate />;
 }

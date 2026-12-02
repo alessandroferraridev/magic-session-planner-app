@@ -14,6 +14,8 @@ type Variant = 'production' | 'staging';
 
 const BASE_ID = 'com.alessandroferraridev.magicsessionplanner';
 const BASE_SCHEME = 'magicsessionplanner';
+/** Public identifier (authentication.md, provisioned Google OAuth clients). */
+const GOOGLE_WEB_CLIENT_ID = '634233870593-r93muhptrnrjuolfp2f2emt9g20fstpq.apps.googleusercontent.com';
 
 function resolveVariant(value: string | undefined): Variant {
   if (value === undefined || value === '' || value === 'staging') return 'staging';
@@ -65,6 +67,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       appVariant: variant,
       // Providers this binary can perform; the API decides which are enabled.
       buildAuthProviders: appleSignIn ? ['google', 'apple'] : ['google'],
+      // Google OAuth Web (server) client ID: public, the ID token audience.
+      googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID ?? GOOGLE_WEB_CLIENT_ID,
     },
   };
 };

@@ -3,12 +3,22 @@
 appId: ${APP_ID}
 env:
   APP_ID: com.alessandroferraridev.magicsessionplanner.staging
-name: API status reaches the real database
+name: Signed-out start and API status against the real database
 tags:
   - smoke
 ---
 - launchApp:
     clearState: true
+# Signed out on a fresh install: the sign-in screen offers Google only.
+- extendedWaitUntil:
+    visible:
+      id: google-sign-in
+    timeout: 60000
+- assertVisible: "Continue with Google|Continua con Google"
+- assertNotVisible: ".*Apple.*"
+# Server status is reachable without signing in.
+- tapOn:
+    id: server-status-link
 - extendedWaitUntil:
     visible:
       id: readiness-summary

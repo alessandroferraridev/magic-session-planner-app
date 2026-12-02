@@ -27,5 +27,7 @@ module.exports = {
   coverageReporters: ['text-summary', 'lcov'],
   coverageThreshold: {
     global: { statements: 80, branches: 75, functions: 80, lines: 80 },
+    // Critical authentication logic (testing-strategy.md): 90% branches.
+    './src/auth/{auth-client,auth-api,device-secrets,providers}.ts': { branches: 90, statements: 90 },
   },
 };
