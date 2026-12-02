@@ -125,6 +125,25 @@ describe('hosting helpers', () => {
     expect(localDateTime('2026-02-30', '20:00')).toBeNull();
     expect(localDateTime('24/12/2026', '20:00')).toBeNull();
     expect(localDateTime('2026-12-24', '25:00')).toBeNull();
+  });
+
+  it('reads date and time on the venue clock, across daylight saving', () => {
+    expect(localDateTime('2026-12-24', '20:30', 'Europe/Rome')?.toISOString()).toBe(
+      '2026-12-24T19:30:00.000Z',
+    );
+    expect(localDateTime('2026-07-01', '20:00', 'Europe/Rome')?.toISOString()).toBe(
+      '2026-07-01T18:00:00.000Z',
+    );
+    expect(localDateTime('2026-12-24', '20:00', 'Asia/Tokyo')?.toISOString()).toBe(
+      '2026-12-24T11:00:00.000Z',
+    );
+    expect(localDateTime('2026-11-01', '01:30', 'America/New_York')?.toISOString()).toBe(
+      '2026-11-01T05:30:00.000Z',
+    );
+    // 02:30 does not exist in Rome on 29 March 2026 (clocks jump to 03:00).
+    expect(localDateTime('2026-03-29', '02:30', 'Europe/Rome')).toBeNull();
+    expect(localDateTime('2026-02-30', '20:00', 'Europe/Rome')).toBeNull();
+    expect(localDateTime('2026-12-24', '20:00', 'Not/AZone')).toBeNull();
     expect(tomorrow(new Date(2026, 11, 31, 10))).toBe('2027-01-01');
   });
 });

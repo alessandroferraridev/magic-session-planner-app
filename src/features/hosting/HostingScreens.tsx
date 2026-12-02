@@ -287,7 +287,8 @@ export function HostSessionScreen() {
 
   const create = useMutation({
     mutationFn: async () => {
-      const startsAt = localDateTime(date, time);
+      const venueZone = venues.data?.find((v) => v.id === selectedVenue)?.timezone;
+      const startsAt = localDateTime(date, time, venueZone);
       if (!startsAt || startsAt.getTime() <= Date.now()) throw new Error('date');
       if (!choice || !catalogue.data || !selectedVenue) throw new Error('incomplete');
       const built = buildSelection(catalogue.data, choice, capacity, setup);
