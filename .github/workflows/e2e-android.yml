@@ -67,7 +67,9 @@ jobs:
           npm ci
           npm run build
           npm run migration:run
-          nohup node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &
+          # Real API + controlled issuer keys and the test-only token route
+          # (test/e2e-server in the API repository; never deployed).
+          nohup npm run e2e:server > "$RUNNER_TEMP/api.log" 2>&1 &
           for i in $(seq 1 30); do
             curl -fsS http://localhost:3000/health/ready && break
             sleep 1
@@ -100,6 +102,8 @@ jobs:
       - name: Build release APK for the emulator
         env:
           APP_VARIANT: staging
+          # E2E-only build: Google sign-in is answered by the E2E test API.
+          APP_E2E_AUTH: "true"
           # The emulator reaches the runner's localhost through 10.0.2.2.
           EXPO_PUBLIC_API_BASE_URL: http://10.0.2.2:3000
         run: |
@@ -129,6 +133,15 @@ jobs:
           script: |
             adb install -r android/app/build/outputs/apk/release/app-release.apk
             npm run test:e2e:android -- --format junit --output "$RUNNER_TEMP/maestro-report.xml" --debug-output "$RUNNER_TEMP/maestro" --test-output-dir "$RUNNER_TEMP/maestro/artifacts"
+
+      - name: Upload guide screenshots
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guide-screenshots
+          path: ${{ runner.temp }}/maestro/artifacts/**/guide-*.png
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload diagnostics
         if: failure()

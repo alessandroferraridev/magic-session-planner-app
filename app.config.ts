@@ -38,6 +38,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const id = production ? BASE_ID : `${BASE_ID}.staging`;
   const appleSignIn = process.env.APP_APPLE_SIGN_IN === 'true';
   const buildNumber = resolveBuildNumber(process.env.APP_BUILD_NUMBER);
+  // Device E2E builds only: Google sign-in is answered by the E2E test API.
+  const e2eAuth = process.env.APP_E2E_AUTH === 'true';
+  if (e2eAuth && production) throw new Error('APP_E2E_AUTH is only allowed for staging builds');
 
   const scheme = production ? BASE_SCHEME : `${BASE_SCHEME}-staging`;
 
@@ -67,6 +70,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     extra: {
       ...config.extra,
       appVariant: variant,
+      e2eAuth,
       // Providers this binary can perform; the API decides which are enabled.
       buildAuthProviders: appleSignIn ? ['google', 'apple'] : ['google'],
       // Google OAuth Web (server) client ID: public, the ID token audience.
