@@ -16,6 +16,7 @@ import { LanguageSelector } from '@/components/LanguageSelector';
 import { displayHost } from '@/config/env';
 import { radius, spacing, typography, useColors } from '@/theme/tokens';
 import { useReadiness } from './use-readiness';
+import { PROVIDER_LABELS, useAuthProviders } from '@/auth/providers';
 
 export interface ApiStatusScreenProps {
   apiBaseUrl: string | null;
@@ -26,6 +27,12 @@ export function ApiStatusScreen({ apiBaseUrl }: ApiStatusScreenProps) {
   const colors = useColors();
   const query = useReadiness(apiBaseUrl);
   const { data, error, isFetching, dataUpdatedAt, refetch } = query;
+  const providers = useAuthProviders(apiBaseUrl);
+  const signInMethods = providers.data
+    ? providers.data.map((p) => PROVIDER_LABELS[p.id]).join(', ') || t('status.signInNone')
+    : providers.isError
+      ? t('status.signInNone')
+      : null;
 
   const view: 'loading' | 'error' | 'success' = isFetching
     ? 'loading'
@@ -92,7 +99,9 @@ export function ApiStatusScreen({ apiBaseUrl }: ApiStatusScreenProps) {
             </View>
           ) : null}
 
-          {view === 'success' && data ? <ReadinessDetails readiness={data} /> : null}
+          {view === 'success' && data ? (
+            <ReadinessDetails readiness={data} signInMethods={signInMethods} />
+          ) : null}
 
           {lastChecked && view !== 'loading' ? (
             <Text style={[styles.caption, { color: colors.textMuted }]}>
@@ -111,7 +120,10 @@ export function ApiStatusScreen({ apiBaseUrl }: ApiStatusScreenProps) {
           label={view === 'error' ? t('actions.retry') : t('actions.checkAgain')}
           variant={view === 'error' ? 'primary' : 'secondary'}
           busy={isFetching}
-          onPress={() => void refetch()}
+          onPress={() => {
+            void refetch();
+            void providers.refetch();
+          }}
         />
 
         <LanguageSelector />
@@ -120,7 +132,13 @@ export function ApiStatusScreen({ apiBaseUrl }: ApiStatusScreenProps) {
   );
 }
 
-function ReadinessDetails({ readiness }: { readiness: Readiness }) {
+function ReadinessDetails({
+  readiness,
+  signInMethods,
+}: {
+  readiness: Readiness;
+  signInMethods: string | null;
+}) {
   const { t } = useTranslation();
   const colors = useColors();
   const databaseUp = readiness.checks.database === 'up';
@@ -145,6 +163,14 @@ function ReadinessDetails({ readiness }: { readiness: Readiness }) {
         value={databaseUp ? t('status.databaseUp') : t('status.databaseDown')}
         color={databaseUp ? colors.success : colors.danger}
       />
+      {signInMethods ? (
+        <StatusRow
+          testID="sign-in-methods"
+          label={t('status.signInLabel')}
+          value={signInMethods}
+          color={colors.text}
+        />
+      ) : null}
       {readiness.checks.schema === 'pending' ? (
         <Text style={[styles.body, { color: colors.warning }]}>{t('status.schemaPending')}</Text>
       ) : null}

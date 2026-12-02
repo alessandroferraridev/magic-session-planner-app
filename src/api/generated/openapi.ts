@@ -38,6 +38,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/auth/providers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Sign-in providers enabled in this deployment */
+    get: operations['listAuthProviders'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -69,6 +86,24 @@ export interface components {
       status: 'ok' | 'unavailable';
       checks: components['schemas']['ReadinessChecksDto'];
     };
+    SignInFlowsDto: {
+      /** @enum {string} */
+      android: 'native' | 'browser';
+      /** @enum {string} */
+      ios: 'native' | 'browser';
+    };
+    AuthProviderDto: {
+      /**
+       * @example google
+       * @enum {string}
+       */
+      id: 'google' | 'apple';
+      flows: components['schemas']['SignInFlowsDto'];
+    };
+    AuthProvidersDto: {
+      /** @description Sign-in providers enabled in this deployment, in display order */
+      providers: components['schemas']['AuthProviderDto'][];
+    };
     FieldErrorDto: {
       /** @example radiusKm */
       field: string;
@@ -95,7 +130,14 @@ export interface components {
         | 'CONTENT_NOT_ALLOWED'
         | 'RATE_LIMITED'
         | 'INTERNAL_ERROR'
-        | 'SERVICE_UNAVAILABLE';
+        | 'SERVICE_UNAVAILABLE'
+        | 'INVALID_IDEMPOTENCY_KEY'
+        | 'IDEMPOTENCY_CONFLICT'
+        | 'IDEMPOTENCY_KEY_EXPIRED'
+        | 'OPERATION_EXPIRED'
+        | 'OPERATION_NOT_FOUND'
+        | 'PROBE_REJECTED'
+        | 'AUTH_PROVIDER_DISABLED';
       /** @example Request validation failed */
       message: string;
       fieldErrors?: components['schemas']['FieldErrorDto'][];
@@ -122,6 +164,8 @@ export interface operations {
     responses: {
       200: {
         headers: {
+          /** @description Deployed source revision (12-character commit SHA or "local") */
+          'X-Api-Revision'?: string;
           [name: string]: unknown;
         };
         content: {
@@ -141,6 +185,8 @@ export interface operations {
     responses: {
       200: {
         headers: {
+          /** @description Deployed source revision (12-character commit SHA or "local") */
+          'X-Api-Revision'?: string;
           [name: string]: unknown;
         };
         content: {
@@ -149,10 +195,31 @@ export interface operations {
       };
       503: {
         headers: {
+          /** @description Deployed source revision (12-character commit SHA or "local") */
+          'X-Api-Revision'?: string;
           [name: string]: unknown;
         };
         content: {
           'application/json': components['schemas']['ReadinessDto'];
+        };
+      };
+    };
+  };
+  listAuthProviders: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthProvidersDto'];
         };
       };
     };

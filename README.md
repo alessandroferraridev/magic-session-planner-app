@@ -9,6 +9,7 @@ Start with the [shared development plan](../magic-session-planner-docs/README.md
 | Area | Implemented |
 | --- | --- |
 | Framework | Expo SDK 58 (React Native 0.88, React 19.3), TypeScript strict, Expo Router, ESLint (`eslint-config-expo`), Prettier |
+| Sign-in providers | Google and Apple are prepared; **Apple is disabled**. The app shows `GET /v1/auth/providers` (what the API enables) intersected with what the build supports (`extra.buildAuthProviders`: Google, plus Apple only with `APP_APPLE_SIGN_IN=true`, which also adds the iOS Sign in with Apple capability and needs the paid Apple Developer Program). The status screen lists the effective methods |
 | Variants | `app.config.ts`: `APP_VARIANT=staging` (default) → `com.alessandroferraridev.magicsessionplanner.staging`, scheme `magicsessionplanner-staging`; `production` → base identifiers. Cleartext HTTP allowed only in staging builds (local/emulator test API) |
 | Server state | TanStack Query with no polling, no automatic retry, no refetch on focus/reconnect |
 | API access | `src/api`: fetch client with 10 s timeout and typed errors (`configuration`, `network`, `timeout`, `http`, `invalid-response`); types generated from the API OpenAPI document into `src/api/generated/openapi.ts` (`npm run api:generate`), with runtime guards on responses |
@@ -64,6 +65,20 @@ npm run ios             # expo run:ios (macOS only)
 | `npm run test:e2e:android` | Maestro flows in `.maestro` on the running Android emulator/device |
 | `npm run test:e2e:ios` | Maestro flows in `.maestro` on the booted iOS simulator |
 
+## Internal Android distribution (APK)
+
+The app is not published on any store for now. Every push to `dev` runs **Android APK** (`.github/workflows/android-apk.yml`): a staging release APK pointing at `https://msp-api-staging.vercel.app`, `versionCode` = workflow run number, signed with the project release key and published as the only asset of the rolling pre-release **[staging-latest](https://github.com/alessandroferraridev/magic-session-planner-app/releases/tag/staging-latest)**. The job fails if the APK is not signed with the expected certificate.
+
+Testers: download the APK on the phone, allow installs from that source, install. Updates install over the previous build because the signing key stays the same.
+
+| Release signing certificate | Value |
+| --- | --- |
+| SHA-1 (Google OAuth Android client) | `6E:BF:A1:AF:A5:16:AB:FC:9B:7C:E4:BE:9B:D2:9A:4C:A4:77:03:18` |
+| SHA-256 | `02:8D:45:3B:A9:78:70:A1:9B:E1:29:B6:83:61:60:FA:69:F0:25:41:3E:C3:58:EE:9A:9E:E5:CC:27:36:8C:9E` |
+| Package | `com.alessandroferraridev.magicsessionplanner.staging` |
+
+The keystore and its password are held by the maintainer outside the repositories (back them up in a password manager) and exist in CI only as the `android-release` environment secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`. The config plugin `plugins/with-release-signing.js` reads them from environment variables at build time; without them, release builds keep the template's debug signing (local and E2E builds). Losing the key means testers must uninstall before installing builds signed with a new key.
+
 ## Device E2E (Maestro)
 
 `.maestro/api-status.yaml` launches the installed staging app, waits for the real readiness result, re-checks explicitly and switches language. It needs the real API and database, not mocks.
@@ -88,6 +103,7 @@ iOS (macOS only):
 
 | Workflow / check | Runner | Content |
 | --- | --- | --- |
+| Android APK / `Build signed staging APK` | ubuntu-latest | On push to `dev`: signed staging APK published on the `staging-latest` pre-release |
 | CI / `Lint, typecheck, bundle` | ubuntu-latest | `expo install --check`, Prettier, ESLint, `tsc`, Android+iOS bundle export |
 | CI / `Unit tests`, `Integration tests`, `Coverage gates` | ubuntu-latest | Jest suites |
 | E2E Android / `Android E2E smoke` | ubuntu-latest (KVM emulator, API level 34) | Checks out the API (`dev` by default), runs it with PostGIS 18, fails if the committed generated client differs from that API's OpenAPI export, builds a release APK, runs Maestro; records app and API revisions in the job summary |
@@ -97,5 +113,5 @@ Only standard runners and included artifact storage are used (diagnostics kept 3
 
 ## Not yet done for step 1
 
-- Google/Apple client IDs, signing fingerprints, APNs/FCM and Geoapify keys (provisioning, step 1/2).
+- Google OAuth clients (Web + Android with the SHA-1 above), FCM and Geoapify keys (provisioning). Apple registrations, APNs and store publication are deferred until the Apple Developer Program and store accounts are funded.
 - Required status checks in the GitHub rulesets once the jobs above pass on `dev`.
