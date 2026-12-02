@@ -96,6 +96,7 @@ jobs:
           APP_E2E_AUTH: "true"
           EXPO_PUBLIC_API_BASE_URL: http://localhost:3000
         run: |
+          set -o pipefail
           npm ci
           npx expo prebuild --platform ios
           WORKSPACE=$(ls -d ios/*.xcworkspace | head -1)
@@ -103,7 +104,9 @@ jobs:
           xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" \
             -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build \n            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \n            | tail -50
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+            | tail -50
           # Ad-hoc ("sign to run locally") signing gives the simulator app its
           # application identifier, which the keychain (expo-secure-store)
           # requires; unsigned builds cannot read or write secrets.
@@ -117,6 +120,7 @@ jobs:
             const all = Object.entries(d).filter(([r]) => r.includes("iOS")).flatMap(([, v]) => v);
             const phone = all.reverse().find((x) => x.name.startsWith("iPhone"));
             process.stdout.write(phone.udid);')
+          test -d "$APP_PATH" || { echo "No simulator app was built"; exit 1; }
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP_PATH"
