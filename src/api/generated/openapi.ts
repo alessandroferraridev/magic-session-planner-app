@@ -55,6 +55,160 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/auth/{provider}/start': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Create a single-use sign-in transaction and nonce */
+    post: operations['startSignIn'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/{provider}/exchange': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Verify the provider ID token for a transaction and issue the application session */
+    post: operations['exchangeSignIn'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/refresh': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Rotate the refresh token and issue a new access token */
+    post: operations['refreshSession'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/logout': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Revoke the current session immediately */
+    post: operations['logout'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/logout-all': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Revoke every session of the current user */
+    post: operations['logoutAll'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Own profile, preferences and onboarding state */
+    get: operations['getMe'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Update profile/locale and complete the 18+ declaration and policy acknowledgement */
+    patch: operations['updateMe'];
+    trace?: never;
+  };
+  '/v1/me/auth-sessions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Own active devices/sessions */
+    get: operations['listAuthSessions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/auth-sessions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Revoke one owned session immediately */
+    delete: operations['revokeAuthSession'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/identities': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Linked sign-in providers, without credentials */
+    get: operations['listIdentities'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -104,6 +258,25 @@ export interface components {
       /** @description Sign-in providers enabled in this deployment, in display order */
       providers: components['schemas']['AuthProviderDto'][];
     };
+    AuthStartRequestDto: {
+      /**
+       * Format: uuid
+       * @description Random per-install ID kept in secure storage
+       */
+      installationId: string;
+      /** @enum {string} */
+      platform: 'android' | 'ios';
+      /** @description base64url(SHA-256(codeVerifier)), 43 characters; the verifier stays on the device */
+      codeChallenge: string;
+    };
+    AuthStartResponseDto: {
+      /** Format: uuid */
+      transactionId: string;
+      /** @description Pass to the provider SDK; it must come back inside the ID token */
+      nonce: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
     FieldErrorDto: {
       /** @example radiusKm */
       field: string;
@@ -137,12 +310,96 @@ export interface components {
         | 'OPERATION_EXPIRED'
         | 'OPERATION_NOT_FOUND'
         | 'PROBE_REJECTED'
-        | 'AUTH_PROVIDER_DISABLED';
+        | 'AUTH_PROVIDER_DISABLED'
+        | 'AUTH_TRANSACTION_INVALID'
+        | 'PROVIDER_CREDENTIAL_INVALID'
+        | 'REFRESH_TOKEN_INVALID'
+        | 'ACCOUNT_UNAVAILABLE'
+        | 'ONBOARDING_REQUIRED'
+        | 'POLICY_VERSION_OUTDATED';
       /** @example Request validation failed */
       message: string;
       fieldErrors?: components['schemas']['FieldErrorDto'][];
       /** @example 0b5d8a52-4c1f-4c53-9c4d-6f2f1a0b7c11 */
       requestId: string;
+    };
+    AuthExchangeRequestDto: {
+      /** Format: uuid */
+      transactionId: string;
+      /** @description Verifier whose S256 challenge was sent to start */
+      codeVerifier: string;
+      /** Format: uuid */
+      installationId: string;
+      /** @description OpenID Connect ID token returned by the provider SDK */
+      idToken: string;
+    };
+    AuthUserSummaryDto: {
+      /** Format: uuid */
+      id: string;
+      /** @description False until the 18+ declaration, policy acknowledgement and display name are complete */
+      onboardingComplete: boolean;
+    };
+    AuthTokensDto: {
+      /** @description RS256 JWT, 15 minutes; keep in memory only */
+      accessToken: string;
+      /** Format: date-time */
+      accessTokenExpiresAt: string;
+      /** @description Opaque single-use secret; store in secure storage */
+      refreshToken: string;
+      /** Format: date-time */
+      refreshTokenExpiresAt: string;
+      user: components['schemas']['AuthUserSummaryDto'];
+    };
+    RefreshRequestDto: {
+      refreshToken: string;
+    };
+    MeDto: {
+      /** Format: uuid */
+      id: string;
+      displayName?: string | null;
+      /** @enum {string} */
+      preferredLocale: 'en' | 'it';
+      adultDeclared: boolean;
+      /** @description Policy version the user acknowledged */
+      policyVersion?: string | null;
+      /** @description Policy version that must be acknowledged */
+      currentPolicyVersion: string;
+      onboardingComplete: boolean;
+    };
+    UpdateMeRequestDto: {
+      displayName?: string;
+      /** @enum {string} */
+      preferredLocale?: 'en' | 'it';
+      /**
+       * @description Self-declaration of being 18 or older; cannot be withdrawn
+       * @enum {boolean}
+       */
+      adultDeclaration?: true;
+      /** @description Acknowledge the current terms/community rules/privacy version */
+      acceptPolicyVersion?: string;
+    };
+    AuthSessionDto: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      platform: 'android' | 'ios';
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      lastUsedAt: string;
+      current: boolean;
+    };
+    AuthSessionListDto: {
+      sessions: components['schemas']['AuthSessionDto'][];
+    };
+    IdentityDto: {
+      /** @enum {string} */
+      provider: 'google' | 'apple';
+      /** Format: date-time */
+      linkedAt: string;
+    };
+    IdentityListDto: {
+      identities: components['schemas']['IdentityDto'][];
     };
   };
   responses: never;
@@ -220,6 +477,374 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['AuthProvidersDto'];
+        };
+      };
+    };
+  };
+  startSignIn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        provider: 'google' | 'apple';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AuthStartRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthStartResponseDto'];
+        };
+      };
+      /** @description RATE_LIMITED with Retry-After */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  exchangeSignIn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        provider: 'google' | 'apple';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AuthExchangeRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthTokensDto'];
+        };
+      };
+      /** @description AUTH_TRANSACTION_INVALID */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description PROVIDER_CREDENTIAL_INVALID */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  refreshSession: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RefreshRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthTokensDto'];
+        };
+      };
+      /** @description REFRESH_TOKEN_INVALID (reuse revokes the session) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  logout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  logoutAll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  getMe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MeDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  updateMe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateMeRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MeDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  listAuthSessions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthSessionListDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  revokeAuthSession: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  listIdentities: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IdentityListDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
         };
       };
     };

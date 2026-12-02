@@ -27,3 +27,19 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
+
+// expo-crypto backed by Node's crypto (the native module is absent in Jest).
+jest.mock('expo-crypto', () => {
+  const nodeCrypto = jest.requireActual('node:crypto');
+  return {
+    CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+    CryptoEncoding: { BASE64: 'base64', HEX: 'hex' },
+    getRandomBytes: (n: number) => new Uint8Array(nodeCrypto.randomBytes(n)),
+    randomUUID: () => nodeCrypto.randomUUID(),
+    digestStringAsync: async (_alg: string, data: string, options?: { encoding?: string }) =>
+      nodeCrypto
+        .createHash('sha256')
+        .update(data)
+        .digest(options?.encoding === 'base64' ? 'base64' : 'hex'),
+  };
+});

@@ -65,6 +65,15 @@ npm run ios             # expo run:ios (macOS only)
 | `npm run test:e2e:android` | Maestro flows in `.maestro` on the running Android emulator/device |
 | `npm run test:e2e:ios` | Maestro flows in `.maestro` on the booted iOS simulator |
 
+## Sign-in and sessions (roadmap step 2)
+
+- **Google on Android** uses a local Expo module, `modules/google-credential-sign-in` (Kotlin, Android Credential Manager `androidx.credentials` 1.6.0 + `googleid` 1.2.1). It requests "Sign in with Google" with the API's transaction nonce and returns only the ID token. The free `@react-native-google-signin/google-signin` was not used: it relies on Google's deprecated legacy Android SDK without nonce support, and its Credential Manager version is paid. iOS reports `ERR_UNSUPPORTED_PLATFORM` until iOS distribution exists.
+- **Flow** (`src/auth/auth-client.ts`): `POST /v1/auth/google/start` with the installation ID and an S256 code challenge → Credential Manager with the returned nonce → `POST /v1/auth/google/exchange` with the verifier and ID token → application tokens.
+- **Secrets on device**: refresh token and installation ID in `expo-secure-store`; the access token only in memory. Refreshes are serialized (a consumed refresh token is never presented twice); an authorized call that gets `401` refreshes and retries once; a rejected refresh signs out. Logout and "sign out everywhere" always clear local state.
+- **Screens**: sign-in (Google only, provider recovery guidance), onboarding (public display name, 18+ declaration, policy acknowledgement of the API's current version), home, settings (language, linked providers, signed-in devices with per-device sign-out, sign out / sign out everywhere). Server status stays reachable from sign-in and home.
+- **Tests**: unit tests for the client (refresh serialization, retry rules, logout), device secrets (S256), error mapping and the API client; integration tests drive sign-in → onboarding → home and settings with controlled HTTP; the Maestro flow checks the signed-out start (Google only) and server status. Real Google consent cannot run in CI: verify it manually on the staging APK.
+- **Config**: `extra.googleWebClientId` (public) from `GOOGLE_WEB_CLIENT_ID` or the provisioned default.
+
 ## Internal Android distribution (APK)
 
 The app is not published on any store for now. Every push to `dev` runs **Android APK** (`.github/workflows/android-apk.yml`): a staging release APK pointing at `https://msp-api-staging.vercel.app`, `versionCode` = workflow run number, signed with the project release key and published as the only asset of the rolling pre-release **[staging-latest](https://github.com/alessandroferraridev/magic-session-planner-app/releases/tag/staging-latest)**. The job fails if the APK is not signed with the expected certificate.
