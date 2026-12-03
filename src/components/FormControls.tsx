@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkLabel: { ...typography.body, flexShrink: 1 },
-  field: { gap: spacing.xs + spacing.xxs },
+  field: { gap: spacing.sm },
   fieldLabel: typography.label,
   input: {
     ...typography.body,

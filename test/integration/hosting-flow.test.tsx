@@ -1,4 +1,4 @@
-import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import type { AuthApi } from '@/auth/auth-api';
 import type { AuthClient } from '@/auth/auth-client';
 import { AuthProvider } from '@/auth/AuthProvider';
@@ -289,9 +289,16 @@ describe('hosting flow', () => {
     const user = userEvent.setup();
     const [title] = await screen.findAllByLabelText('Title');
     await user.type(title as never, 'Old night');
-    const [date] = screen.getAllByLabelText('Date');
-    await user.clear(date as never);
-    await user.type(date as never, '2020-01-01');
+    // Native picker (iOS inline in tests): a past day is refused on create.
+    const [date] = screen.getAllByRole('button', { name: /^Date: / });
+    await user.press(date as never);
+    await act(async () =>
+      screen
+        .getByTestId('native-datetime-picker')
+        .props.onChange({ type: 'set' }, new Date(2020, 0, 1, 12)),
+    );
+    await user.press(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.getAllByRole('button', { name: /^Date: .*2020/ })[0]).toBeOnTheScreen();
     const [search] = screen.getAllByLabelText('Search format');
     await user.type(search as never, 'modern');
     await user.press(screen.getAllByRole('button', { name: 'Modern · Standard' })[0] as never);
@@ -316,15 +323,24 @@ describe('hosting flow', () => {
       hostParticipates: false,
     });
 
+    expect(screen.getByTestId('session-lifecycle')).toHaveTextContent('Draft');
+    expect(
+      screen.getByLabelText('Game status: Draft (current step), Published (next), Played (next)'),
+    ).toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: 'Publish' }));
-    expect(await screen.findByText('Published')).toBeOnTheScreen();
+    expect(await screen.findByText('Your game is live')).toBeOnTheScreen();
+    expect(screen.getByTestId('session-lifecycle')).toHaveTextContent('Published');
+    expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeOnTheScreen();
     expect(calls.find((c) => c.key.endsWith('/publish'))?.body).toEqual({ expectedVersion: 2 });
 
     await user.press(screen.getByRole('button', { name: 'Show exact address' }));
     expect(await screen.findByText(`Address: ${VENUE.address}`)).toBeOnTheScreen();
 
     await user.press(screen.getByRole('button', { name: 'Cancel game' }));
-    expect(await screen.findByText('Cancelled')).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(screen.getByTestId('session-lifecycle')).toHaveTextContent('Cancelled'),
+    );
+    expect(screen.queryByText('Your game is live')).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Cancel game' })).not.toBeOnTheScreen();
   });
 

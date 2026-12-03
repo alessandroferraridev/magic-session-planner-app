@@ -44,7 +44,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontSize: typography.caption.fontSize, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: typography.caption.fontSize, fontWeight: '700' },
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
       }}
     >

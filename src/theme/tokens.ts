@@ -62,17 +62,22 @@ const dark: ColorTokens = {
   shadow: '#000000',
 };
 
-export const spacing = { xxs: 2, xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
-export const radius = { sm: 8, md: 14, lg: 20, pill: 999 } as const;
+/** 4/8-point grid: related items sit closer than unrelated groups. */
+export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
+export const radius = { sm: 8, md: 16, lg: 24, pill: 999 } as const;
+/**
+ * Type scale: four sizes (28, 20, 16, 13) and two weights (400, 700), the
+ * system font. Hierarchy comes from size, weight and the muted text color.
+ */
 export const typography = {
-  display: { fontSize: 30, fontWeight: '800' as const, letterSpacing: -0.5, lineHeight: 36 },
-  title: { fontSize: 26, fontWeight: '700' as const, letterSpacing: -0.3, lineHeight: 32 },
-  heading: { fontSize: 19, fontWeight: '700' as const, lineHeight: 25 },
-  body: { fontSize: 16, fontWeight: '400' as const, lineHeight: 23 },
-  label: { fontSize: 16, fontWeight: '600' as const, lineHeight: 22 },
-  caption: { fontSize: 14, fontWeight: '400' as const, lineHeight: 20 },
+  display: { fontSize: 28, fontWeight: '700' as const, letterSpacing: -0.4, lineHeight: 34 },
+  title: { fontSize: 28, fontWeight: '700' as const, letterSpacing: -0.4, lineHeight: 34 },
+  heading: { fontSize: 20, fontWeight: '700' as const, lineHeight: 26 },
+  body: { fontSize: 16, fontWeight: '400' as const, lineHeight: 24 },
+  label: { fontSize: 16, fontWeight: '700' as const, lineHeight: 22 },
+  caption: { fontSize: 13, fontWeight: '400' as const, lineHeight: 18 },
   overline: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700' as const,
     letterSpacing: 1,
     textTransform: 'uppercase' as const,

@@ -40,16 +40,19 @@ function toneColors(colors: ColorTokens, tone: Tone) {
 /**
  * Scrollable screen on the tinted canvas. The testID sits on the ScrollView
  * (Maestro cannot see testIDs on SafeAreaView). With `back`, a top bar offers
- * an explicit back button when there is a screen to return to.
+ * an explicit back button when there is a screen to return to. `footer` is a
+ * fixed action bar at the bottom (thumb zone) for the screen's main action.
  */
 export function Screen({
   children,
   testID,
   back = false,
+  footer,
 }: {
   children: ReactNode;
   testID: string;
   back?: boolean;
+  footer?: ReactNode;
 }) {
   const colors = useColors();
   const router = useRouter();
@@ -83,6 +86,17 @@ export function Screen({
       >
         {children}
       </ScrollView>
+      {footer ? (
+        <View
+          style={[
+            styles.footer,
+            { backgroundColor: colors.surface, borderTopColor: colors.border },
+            elevation(colors, 2),
+          ]}
+        >
+          {footer}
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -371,6 +385,91 @@ export function SeatMeter({
   );
 }
 
+export type TimelineStep = {
+  label: string;
+  state: 'done' | 'current' | 'next';
+  tone?: Tone;
+};
+
+/**
+ * Horizontal status timeline: done steps are filled, the current one is
+ * ringed and named in bold, next steps are outlined. One accessible summary
+ * reads the whole sequence; the current label carries `testID`.
+ */
+export function StatusTimeline({
+  steps,
+  label,
+  stateLabels,
+  testID,
+}: {
+  steps: TimelineStep[];
+  label: string;
+  stateLabels: Record<TimelineStep['state'], string>;
+  testID?: string;
+}) {
+  const colors = useColors();
+  const summary = `${label}: ${steps.map((step) => `${step.label} (${stateLabels[step.state]})`).join(', ')}`;
+  return (
+    <View accessible accessibilityLabel={summary} style={styles.timeline}>
+      {steps.map((step, index) => {
+        const color =
+          step.state === 'next'
+            ? colors.borderStrong
+            : step.tone
+              ? toneColors(colors, step.tone).fg
+              : colors.primary;
+        return (
+          <View key={step.label} style={styles.step}>
+            <View style={styles.stepTrack}>
+              <View
+                style={[styles.stepLine, { backgroundColor: index === 0 ? 'transparent' : color }]}
+              />
+              <View
+                style={[
+                  styles.stepDot,
+                  {
+                    borderColor: color,
+                    backgroundColor: step.state === 'done' ? color : colors.surface,
+                  },
+                ]}
+              >
+                {step.state === 'current' ? (
+                  <View style={[styles.stepCore, { backgroundColor: color }]} />
+                ) : step.state === 'done' ? (
+                  <MaterialCommunityIcons name="check" size={14} color={colors.surface} />
+                ) : null}
+              </View>
+              <View
+                style={[
+                  styles.stepLine,
+                  {
+                    backgroundColor:
+                      index === steps.length - 1
+                        ? 'transparent'
+                        : steps[index + 1]?.state === 'next'
+                          ? colors.border
+                          : color,
+                  },
+                ]}
+              />
+            </View>
+            <Text
+              testID={step.state === 'current' ? testID : undefined}
+              style={[
+                step.state === 'current' ? typography.label : typography.caption,
+                styles.center,
+                { color: step.state === 'next' ? colors.textMuted : colors.text },
+              ]}
+            >
+              {step.label}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 /** Inline message; errors are announced as alerts. */
 export function Notice({
   message,
@@ -441,12 +540,19 @@ const styles = StyleSheet.create({
   },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
   contentUnderBar: { paddingTop: spacing.sm },
+  footer: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+    gap: spacing.sm,
+    borderTopWidth: 1,
+  },
   titleBlock: { gap: spacing.xs, marginBottom: spacing.xs },
   sectionTitle: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    marginTop: spacing.sm,
+    marginTop: spacing.md,
   },
   card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.md, gap: spacing.md },
   badge: {
@@ -454,11 +560,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: spacing.xs,
-    paddingHorizontal: spacing.sm + spacing.xxs,
-    paddingVertical: spacing.xxs + 1,
+    paddingHorizontal: spacing.sm + spacing.xs,
+    paddingVertical: spacing.xs,
     borderRadius: radius.pill,
   },
-  badgeText: { fontSize: 13, fontWeight: '700' },
+  badgeText: { ...typography.overline, textTransform: 'none', letterSpacing: 0 },
   iconTile: {
     width: 40,
     height: 40,
@@ -480,7 +586,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
   },
   meter: { gap: spacing.sm },
-  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   notice: {
     flexDirection: 'row',
     gap: spacing.sm,
@@ -496,4 +602,17 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
   },
   loading: { padding: spacing.xl, alignItems: 'center' },
+  timeline: { flexDirection: 'row' },
+  step: { flex: 1, alignItems: 'center', gap: spacing.sm },
+  stepTrack: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
+  stepLine: { flex: 1, height: 2 },
+  stepDot: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepCore: { width: 12, height: 12, borderRadius: 6 },
 });

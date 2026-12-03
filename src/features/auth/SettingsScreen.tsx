@@ -161,7 +161,7 @@ function SignedInSettings({ userId }: { userId: string }) {
               tone={s.current ? 'primary' : 'neutral'}
             />
             <View style={styles.flex}>
-              <Text style={[styles.body, { color: colors.text, fontWeight: '600' }]}>
+              <Text style={[styles.body, { color: colors.text, fontWeight: '700' }]}>
                 {s.current ? t('settingsScreen.thisDevice') : t('settingsScreen.otherDevice')} ·{' '}
                 {s.platform === 'ios' ? 'iOS' : 'Android'}
               </Text>

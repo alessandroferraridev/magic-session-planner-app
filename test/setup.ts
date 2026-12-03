@@ -43,3 +43,13 @@ jest.mock('expo-crypto', () => {
         .digest(options?.encoding === 'base64' ? 'base64' : 'hex'),
   };
 });
+
+// Native date/time picker: the iOS inline picker is a plain host element that
+// keeps its props (tests call onChange); the Android dialog is a spy.
+jest.mock('@react-native-community/datetimepicker', () => {
+  const { View } = jest.requireActual('react-native');
+  const React = jest.requireActual('react');
+  const Picker = (props: Record<string, unknown>) =>
+    React.createElement(View, { testID: 'native-datetime-picker', ...props });
+  return { __esModule: true, default: Picker, DateTimePickerAndroid: { open: jest.fn() } };
+});

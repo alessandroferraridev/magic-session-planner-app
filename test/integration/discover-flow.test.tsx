@@ -63,6 +63,7 @@ function card(id: string, patch: Record<string, unknown> = {}) {
   };
 }
 
+let mine: unknown[];
 let searches: { body: Record<string, unknown>; url: string }[];
 let respond: (body: Record<string, unknown>) => { status: number; body?: unknown };
 let fetchMock: jest.SpiedFunction<typeof fetch>;
@@ -70,6 +71,7 @@ const clients: ReturnType<typeof createQueryClient>[] = [];
 
 beforeEach(() => {
   searches = [];
+  mine = [];
   mockPush.mockReset();
   mockOpenSettings.mockClear();
   respond = (body) => ({
@@ -84,6 +86,8 @@ beforeEach(() => {
   fetchMock = jest.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = new URL(String(input));
     const key = `${init?.method ?? 'GET'} ${url.pathname}`;
+    if (key === 'GET /v1/me/sessions')
+      return fakeResponse({ status: 200, body: { sessions: mine } });
     if (key === 'GET /v1/formats') return fakeResponse({ status: 200, body: CATALOGUE });
     if (key === 'POST /v1/discovery/search') {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
@@ -170,6 +174,28 @@ describe('discover nearby games', () => {
     await user.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Commander night a')).toBeOnTheScreen();
     expect(screen.queryByText(/Location access is off/)).toBeNull();
+  });
+
+  it('starts with the next games the player hosts, never blank', async () => {
+    mine = [
+      card('later', {
+        title: 'Pauper league',
+        startsAt: '2099-01-02T19:00:00Z',
+        viewerRole: 'host',
+      }),
+      card('past', { title: 'Old draft night', startsAt: '2020-01-02T19:00:00Z' }),
+      card('draft', { title: 'Unpublished', lifecycle: 'draft', startsAt: '2099-01-01T19:00:00Z' }),
+      card('soon', { title: 'Cube night', startsAt: '2099-01-01T19:00:00Z' }),
+    ];
+    await renderDiscover(located);
+    expect(await screen.findByText('Your next games')).toBeOnTheScreen();
+    const rows = screen.getAllByTestId(/^discover-upcoming-/);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent(/Cube night/);
+    expect(screen.queryByText('Old draft night')).toBeNull();
+    expect(screen.queryByText('Unpublished')).toBeNull();
+    await userEvent.setup().press(rows[0] as never);
+    expect(mockPush).toHaveBeenCalledWith('/sessions/soon');
   });
 
   it('explains a missing position fix', async () => {
