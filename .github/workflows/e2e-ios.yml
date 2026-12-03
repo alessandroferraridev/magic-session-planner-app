@@ -136,9 +136,8 @@ jobs:
             <key>keychain-access-groups</key><array><string>$BUNDLE_ID</string></array>
           </dict></plist>
           PLIST
-          codesign --force --deep --sign - --entitlements "$RUNNER_TEMP/e2e.entitlements" "$APP_PATH"
-          codesign -d --entitlements - "$APP_PATH" | head -20
           echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
+          echo "BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
           echo "XCODEBUILD_LOG=$LOG" >> "$GITHUB_ENV"
 
       - name: Boot simulator and install
@@ -151,7 +150,35 @@ jobs:
           test -d "$APP_PATH" || { echo "No simulator app was built"; exit 1; }
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APP_PATH"
+          # Ad-hoc signing like Xcode: nested frameworks first, then the app.
+          # A deep signature that stamps app entitlements on every framework
+          # is refused at launch ("spawn failed, error=162: Codesigning issue").
+          sign_app() {
+            find "$APP_PATH" -depth \( -name '*.framework' -o -name '*.dylib' -o -name '*.appex' \) -print0 |
+              while IFS= read -r -d '' item; do codesign --force --sign - --timestamp=none "$item"; done
+            if [ "$1" = entitlements ]; then
+              codesign --force --sign - --timestamp=none --generate-entitlement-der \
+                --entitlements "$RUNNER_TEMP/e2e.entitlements" "$APP_PATH"
+            else
+              codesign --force --sign - --timestamp=none "$APP_PATH"
+            fi
+            codesign --verify --deep --strict "$APP_PATH"
+            codesign -d --entitlements - "$APP_PATH" 2>&1 | head -10
+          }
+          # Install and prove the app process starts before handing over to Maestro.
+          try_launch() {
+            xcrun simctl install "$UDID" "$APP_PATH" &&
+              xcrun simctl launch "$UDID" "$BUNDLE_ID" &&
+              sleep 5 &&
+              xcrun simctl terminate "$UDID" "$BUNDLE_ID"
+          }
+          sign_app entitlements
+          if ! try_launch; then
+            echo "::warning::App did not start with entitlements; retrying with a plain ad-hoc signature"
+            xcrun simctl uninstall "$UDID" "$BUNDLE_ID" || true
+            sign_app plain
+            try_launch
+          fi
 
       - name: Install Maestro
         run: |

@@ -123,7 +123,7 @@ iOS (macOS only):
 
 1. Start the database and the API E2E server.
 2. `APP_E2E_AUTH=true EXPO_PUBLIC_API_BASE_URL=http://localhost:3000 npx expo prebuild --platform ios`, build the `Release` configuration for `iphonesimulator` with `xcodebuild` (see `.github/workflows/e2e-ios.yml`), boot a simulator and `xcrun simctl install booted <App>.app`.
-3. `npm run test:e2e:ios` (all flows; the E2E build replaces Google sign-in, which is not available on iOS yet). Build with `APP_E2E_AUTH=true` and ad-hoc signing (`CODE_SIGN_IDENTITY=-`): unsigned simulator apps cannot use the keychain.
+3. `npm run test:e2e:ios` (all flows; the E2E build replaces Google sign-in, which is not available on iOS yet). Build with `APP_E2E_AUTH=true` and sign ad-hoc as the workflow does: nested frameworks first, then the app with an `application-identifier`/`keychain-access-groups` entitlement (DER), because unsigned simulator apps cannot use the keychain. A single `codesign --deep` with entitlements is refused at launch on iOS 26 ("Codesigning issue"); the workflow launches the app once before Maestro and falls back to a plain ad-hoc signature if needed.
 
 ## CI
 
