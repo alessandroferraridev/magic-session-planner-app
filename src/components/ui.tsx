@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Link, useRouter, type Href } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -54,16 +54,17 @@ export function Screen({
   const colors = useColors();
   const router = useRouter();
   const { t } = useTranslation();
-  const canGoBack = back && (router?.canGoBack?.() ?? false);
+  // canGoBack() is not reactive on the first render; decide when pressed.
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
-      {canGoBack ? (
+      {back ? (
         <View style={styles.topBar}>
           <Pressable
             testID="back-button"
             accessibilityRole="button"
             accessibilityLabel={t('actions.back')}
-            onPress={() => router.back()}
+            onPress={goBack}
             hitSlop={8}
             style={({ pressed }) => [
               styles.backButton,
@@ -77,7 +78,7 @@ export function Screen({
       ) : null}
       <ScrollView
         testID={testID}
-        contentContainerStyle={[styles.content, canGoBack ? styles.contentUnderBar : null]}
+        contentContainerStyle={[styles.content, back ? styles.contentUnderBar : null]}
         keyboardShouldPersistTaps="handled"
       >
         {children}
@@ -287,13 +288,14 @@ export function ListRow({
   accessibilityLabel?: string;
 }) {
   const colors = useColors();
-  const row = (
+  const router = useRouter();
+  return (
     <Pressable
       testID={testID}
       accessibilityRole={href ? 'link' : 'button'}
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={selected === undefined ? undefined : { selected }}
-      onPress={onPress}
+      onPress={href ? () => router.push(href) : onPress}
       style={({ pressed }) => [
         styles.listRow,
         {
@@ -318,13 +320,6 @@ export function ListRow({
         <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textMuted} />
       ) : null}
     </Pressable>
-  );
-  return href ? (
-    <Link href={href} asChild>
-      {row}
-    </Link>
-  ) : (
-    row
   );
 }
 

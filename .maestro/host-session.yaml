@@ -64,6 +64,9 @@ tags:
     timeout: 30000
 - tapOn:
     id: venue-result-0
+- scrollUntilVisible:
+    element:
+      id: venue-name
 - tapOn:
     id: venue-name
 - inputText: "Corner Game Store"

@@ -35,7 +35,12 @@ jest.mock('expo-router', () => {
         </RNText>
       ),
     Redirect: ({ href }: { href: string }) => <RNText testID="redirect">{href}</RNText>,
-    useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => false }),
+    useRouter: () => ({
+      push: jest.fn(),
+      back: jest.fn(),
+      replace: jest.fn(),
+      canGoBack: () => false,
+    }),
   };
 });
 
