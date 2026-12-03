@@ -185,7 +185,8 @@ export interface paths {
     get: operations['getMe'];
     put?: never;
     post?: never;
-    delete?: never;
+    /** Delete your account with a fresh proof issued within five minutes. In one transaction: access and push are revoked, your active games are cancelled and your seats elsewhere released. Personal data is purged afterwards. */
+    delete: operations['deleteAccount'];
     options?: never;
     head?: never;
     /** Update profile/locale and complete the 18+ declaration and policy acknowledgement */
@@ -431,6 +432,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/me/operations/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Explicitly read the outcome of one of your commands (Check result, app re-entry). Accepted work past its deadline is expired here. Never poll this route. */
+    get: operations['getOperation'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/push-devices/{installationId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Registers or updates the push token and preference of the installation you are signed in on. Call on sign-in and on foreground return (renews the 90-day association); denial of OS permission simply means not registering or enabled=false. */
+    put: operations['registerPushDevice'];
+    post?: never;
+    /** Removes this installation’s push association (idempotent). Logout and session revocation also remove it. */
+    delete: operations['removePushDevice'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/sessions': {
     parameters: {
       query?: never;
@@ -528,6 +564,194 @@ export interface paths {
     get: operations['listMySessions'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/sessions/{id}/requests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ask for one seat in a published game that has not started. Retrying returns the existing pending or approved membership; a pending request never reserves a seat. */
+    post: operations['requestSeat'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/sessions/{id}/participation': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Withdraw your own request or seat immediately, until the game ends (also after it started). Repeating it is safe; it never reopens joining. */
+    delete: operations['withdrawFromSession'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/sessions/{id}/participants': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Host: pending requests and approved players. Approved players: the confirmed players only. */
+    get: operations['listParticipants'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/sessions/{id}/requests/{requestId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Host approves or rejects one pending request. Capacity is rechecked under the session lock; the approved player is placed in the given slot, their preference or the first free slot. */
+    patch: operations['decideSeatRequest'];
+    trace?: never;
+  };
+  '/v1/sessions/{id}/participants/{participationId}/assignment': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Host moves an approved player to a group/team/role; never adds a seat */
+    patch: operations['assignParticipant'];
+    trace?: never;
+  };
+  '/v1/me/blocks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Your own block list, newest first (cursor pages of up to 50) */
+    get: operations['listBlocks'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/blocks/{userId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Blocks a user you have seen (shared game or public host) and applies the safety effects immediately: in shared active games the blocked user leaves yours, and you leave theirs or games where you are both players. Idempotent; 10/min per user. */
+    put: operations['blockUser'];
+    post?: never;
+    /** Removes your own block (idempotent). Memberships and location access are not restored. */
+    delete: operations['unblockUser'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/snapshot': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One consistent entry/re-entry snapshot: watermark, active hosted/requested/confirmed games and the newest inbox page. Call once per launch, login or foreground return, or on explicit refresh; never on a timer or per push. */
+    get: operations['getSnapshot'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/notifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Older inbox pages on explicit scroll (cursor pagination); not a polling endpoint */
+    get: operations['listNotifications'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/notifications/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Synchronous read acknowledgement: updates this entry and the recipient revision, never creates a new notification */
+    patch: operations['markNotificationRead'];
+    trace?: never;
+  };
+  '/v1/me/deletion/{provider}/start': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Create the single-use transaction for proving a linked provider before deleting the account */
+    post: operations['startAccountDeletion'];
     delete?: never;
     options?: never;
     head?: never;
@@ -647,6 +871,7 @@ export interface components {
         | 'PROVIDER_CREDENTIAL_INVALID'
         | 'REFRESH_TOKEN_INVALID'
         | 'ACCOUNT_UNAVAILABLE'
+        | 'INSTALLATION_MISMATCH'
         | 'ONBOARDING_REQUIRED'
         | 'POLICY_VERSION_OUTDATED'
         | 'IDENTITY_ALREADY_LINKED'
@@ -660,10 +885,18 @@ export interface components {
         | 'FORMAT_PROFILE_CHANGED'
         | 'UNSUPPORTED_FORMAT_SCHEMA'
         | 'TABLE_FULL'
+        | 'PARTICIPATION_UNAVAILABLE'
+        | 'BLOCK_LIMIT_REACHED'
         | 'DRAFT_LIMIT_REACHED'
         | 'PUBLISHED_LIMIT_REACHED'
         | 'MEMBERSHIP_LIMIT_REACHED'
-        | 'SESSION_CLOSED';
+        | 'SESSION_CLOSED'
+        | 'JOINING_CLOSED'
+        | 'REQUEST_LIMIT_REACHED'
+        | 'REQUEST_REJECTED'
+        | 'SLOT_UNAVAILABLE'
+        | 'OPERATION_SUPERSEDED'
+        | 'COMMAND_LIMIT_REACHED';
       /** @example Request validation failed */
       message: string;
       fieldErrors?: components['schemas']['FieldErrorDto'][];
@@ -1152,6 +1385,54 @@ export interface components {
       /** Format: date-time */
       expiresAt: string;
     };
+    OperationDto: {
+      /** Format: uuid */
+      operationId: string;
+      /** @example session.request */
+      action: string;
+      /** Format: uuid */
+      targetId: string | null;
+      /** @enum {string} */
+      status: 'prepared' | 'queued' | 'running' | 'succeeded' | 'rejected' | 'expired';
+      /** @description Monotonic operation revision */
+      revision: number;
+      /** @description Actor's sync revision of the terminal outcome event (null until terminal) */
+      syncRevision: number | null;
+      /** Format: date-time */
+      acceptedAt: string | null;
+      /** Format: date-time */
+      executionDeadlineAt: string;
+      /** Format: date-time */
+      completedAt: string | null;
+      /** @example TABLE_FULL */
+      errorCode: string | null;
+      /** @description Safe result identifiers, e.g. sessionId and participationId */
+      result: Record<string, never> | null;
+      /** Format: date-time */
+      serverTime: string;
+    };
+    RegisterPushDeviceDto: {
+      /**
+       * @description Expo push token of this installation
+       * @example ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]
+       */
+      token: string;
+      /** @enum {string} */
+      platform: 'android' | 'ios';
+      /** @description Push preference: false keeps the association but sends nothing (in-app inbox only) */
+      enabled: boolean;
+    };
+    PushDeviceDto: {
+      /** Format: uuid */
+      installationId: string;
+      /** @enum {string} */
+      platform: 'android' | 'ios';
+      enabled: boolean;
+      /** @description False after the provider reported the token invalid; register again with a fresh token */
+      tokenValid: boolean;
+      /** Format: date-time */
+      lastSeenAt: string;
+    };
     CreateSessionRequestDto: {
       /** Format: uuid */
       venueId: string;
@@ -1205,6 +1486,22 @@ export interface components {
       /** @enum {string} */
       readiness: 'waiting-for-players' | 'needs-assignments' | 'ready';
     };
+    SlotViewDto: {
+      groupIndex: number;
+      teamIndex: number | null;
+      role: string | null;
+    };
+    OwnParticipationDto: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      status: 'pending' | 'approved' | 'rejected' | 'withdrawn';
+      /** Format: date-time */
+      requestedAt: string;
+      /** Format: date-time */
+      decidedAt: string | null;
+      assignment: components['schemas']['SlotViewDto'] | null;
+    };
     SessionDto: {
       /** Format: uuid */
       id: string;
@@ -1248,6 +1545,8 @@ export interface components {
       updatedAt: string;
       /** Format: date-time */
       publishedAt: string | null;
+      /** @description The viewer's own seat request in this game, if any (the host's own seat included) */
+      ownParticipation: components['schemas']['OwnParticipationDto'] | null;
     };
     UpdateSessionRequestDto: {
       /** @description Session version the edit is based on */
@@ -1310,6 +1609,161 @@ export interface components {
     };
     SessionListDto: {
       sessions: components['schemas']['SessionCardDto'][];
+    };
+    RequestSeatDto: {
+      /** @description Session version the player saw; stale details return 409 */
+      expectedVersion: number;
+      /** @description Preference only; the host decides the assignment */
+      preferredGroupIndex?: number;
+      preferredTeamIndex?: number;
+      preferredRole?: string;
+    };
+    ParticipantDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      userId: string;
+      displayName: string | null;
+      /** @enum {string} */
+      status: 'pending' | 'approved';
+      isHost: boolean;
+      /** Format: date-time */
+      requestedAt: string;
+      /** @description Host only: the requested group/team/role */
+      preference: components['schemas']['SlotViewDto'] | null;
+      assignment: components['schemas']['SlotViewDto'] | null;
+    };
+    ParticipantListDto: {
+      /** @enum {string} */
+      viewerRole: 'host' | 'participant';
+      /** @description Host: pending requests (oldest first) then approved players. Approved players: approved players only. */
+      participants: components['schemas']['ParticipantDto'][];
+    };
+    SlotDto: {
+      groupIndex: number;
+      teamIndex?: number | null;
+      role?: string | null;
+    };
+    DecideRequestDto: {
+      /** @enum {string} */
+      decision: 'approve' | 'reject';
+      expectedVersion: number;
+      /** @description Approve only: place the player in this slot. Without it the player gets their preference when it fits, otherwise the first free slot. */
+      assignment?: components['schemas']['SlotDto'];
+    };
+    ParticipationResultDto: {
+      participation: components['schemas']['ParticipantDto'];
+      session: components['schemas']['SessionDto'];
+    };
+    AssignmentRequestDto: {
+      groupIndex: number;
+      teamIndex?: number | null;
+      role?: string | null;
+      expectedVersion: number;
+    };
+    BlockDto: {
+      /** Format: uuid */
+      userId: string;
+      displayName: string | null;
+      /** Format: date-time */
+      blockedAt: string;
+    };
+    BlockPageDto: {
+      items: components['schemas']['BlockDto'][];
+      nextCursor: string | null;
+    };
+    SessionProjectionDto: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      /** @enum {string} */
+      lifecycle: 'draft' | 'published' | 'cancelled' | 'completed';
+      /** Format: date-time */
+      startsAt: string;
+      timezone: string;
+      city: string | null;
+      version: number;
+      availableSeats: number;
+    };
+    NotificationDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      eventId: string;
+      /** @description Recipient revision of the latest change to this entry (creation or read acknowledgement) */
+      revision: number;
+      /** @enum {string} */
+      type:
+        | 'request.received'
+        | 'request.approved'
+        | 'request.rejected'
+        | 'request.withdrawn'
+        | 'session.updated'
+        | 'session.cancelled'
+        | 'membership.ended';
+      session: components['schemas']['SessionProjectionDto'];
+      actorName: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      readAt: string | null;
+    };
+    InboxPageDto: {
+      items: components['schemas']['NotificationDto'][];
+      unreadCount: number;
+      /** @description Pass as `before` for the next (older) page */
+      nextCursor: string | null;
+    };
+    SnapshotDto: {
+      /** Format: date-time */
+      serverTime: string;
+      /** Format: uuid */
+      userId: string;
+      /** @description Recipient watermark W: everything here reflects revisions ≤ W; events with a higher revision are newer */
+      watermark: number;
+      /** @description Active hosted games (drafts and published, not ended) */
+      hosted: components['schemas']['SessionCardDto'][];
+      /** @description Pending requests */
+      requested: components['schemas']['SessionCardDto'][];
+      /** @description Approved seats */
+      confirmed: components['schemas']['SessionCardDto'][];
+      /** @description Up to 50 newest notifications */
+      inbox: components['schemas']['InboxPageDto'];
+      /** @description Every unfinished command and up to 20 recent outcomes of your own commands */
+      operations: components['schemas']['OperationDto'][];
+    };
+    MarkReadDto: {
+      /** @enum {boolean} */
+      read: true;
+    };
+    ReadResultDto: {
+      notification: components['schemas']['NotificationDto'];
+      unreadCount: number;
+    };
+    DeleteAccountRequestDto: {
+      /** Format: uuid */
+      transactionId: string;
+      codeVerifier: string;
+      /** Format: uuid */
+      installationId: string;
+      /** @description Native proofs per provider, each issued within five minutes */
+      proofs?: components['schemas']['ProviderProofsDto'];
+      /** @description Completion code of a browser proof (Apple on Android) */
+      completionCode?: string;
+      /**
+       * @description Linked provider proved in this request (the one the deletion transaction was started for)
+       * @enum {string}
+       */
+      provider: 'google' | 'apple';
+    };
+    DeletionResultDto: {
+      /**
+       * Format: uuid
+       * @description Deletion ledger reference
+       */
+      requestId: string;
+      /** @description Access, hosted games and memberships already ended; personal data is purged within 30 days */
+      status: string;
     };
   };
   responses: never;
@@ -1663,6 +2117,64 @@ export interface operations {
       };
       /** @description ONBOARDING_REQUIRED or other forbidden state */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  deleteAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeleteAccountRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeletionResultDto'];
+        };
+      };
+      /** @description AUTH_TRANSACTION_INVALID or VALIDATION_FAILED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description PROVIDER_CREDENTIAL_INVALID */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ACCOUNT_UNAVAILABLE */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -2469,6 +2981,158 @@ export interface operations {
       };
     };
   };
+  getOperation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OperationDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description OPERATION_NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description The command is being updated; retry explicitly */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  registerPushDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        installationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RegisterPushDeviceDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PushDeviceDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description INSTALLATION_MISMATCH: not the signed-in installation */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  removePushDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        installationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
   createSession: {
     parameters: {
       query?: never;
@@ -2796,6 +3460,660 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['SessionListDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  requestSeat: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description UUIDv7 generated once per user intent; retry an ambiguous attempt with the same key */
+        'Idempotency-Key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RequestSeatDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SessionDto'];
+        };
+      };
+      /** @description Durably accepted, outcome not committed within ten seconds. Never a confirmed seat: show In progress and read GET /v1/me/operations/:id only on explicit Check result or re-entry. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OperationDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description TABLE_FULL, JOINING_CLOSED, SESSION_CLOSED, REQUEST_REJECTED, REQUEST_LIMIT_REACHED, MEMBERSHIP_LIMIT_REACHED, CONFLICT (stale expectedVersion or own game) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  withdrawFromSession: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SessionDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description SESSION_CLOSED, CONFLICT (the host uses hostParticipates) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  listParticipants: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ParticipantListDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  decideSeatRequest: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description UUIDv7 generated once per user intent; retry an ambiguous attempt with the same key */
+        'Idempotency-Key': string;
+      };
+      path: {
+        id: string;
+        requestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DecideRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ParticipationResultDto'];
+        };
+      };
+      /** @description Durably accepted, outcome not committed within ten seconds. Never a confirmed seat: show In progress and read GET /v1/me/operations/:id only on explicit Check result or re-entry. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OperationDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description TABLE_FULL, SLOT_UNAVAILABLE, JOINING_CLOSED, SESSION_CLOSED, CONFLICT (stale version or request no longer pending) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  assignParticipant: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        participationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AssignmentRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ParticipationResultDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description SLOT_UNAVAILABLE, SESSION_CLOSED, CONFLICT */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  listBlocks: {
+    parameters: {
+      query?: {
+        /** @description Cursor from the previous page */
+        before?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BlockPageDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  blockUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BlockDto'];
+        };
+      };
+      /** @description Blocking yourself */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description BLOCK_LIMIT_REACHED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  unblockUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  getSnapshot: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SnapshotDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  listNotifications: {
+    parameters: {
+      query?: {
+        /** @description Cursor from a previous page */
+        before?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InboxPageDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  markNotificationRead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MarkReadDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReadResultDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  startAccountDeletion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        provider: 'google' | 'apple';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AuthStartRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthStartResponseDto'];
         };
       };
       /** @description UNAUTHENTICATED */
