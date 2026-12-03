@@ -59,7 +59,7 @@ export function Screen({
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
       {back ? (
-        <View style={styles.topBar}>
+        <View style={[styles.topBar, { backgroundColor: colors.background }]}>
           <Pressable
             testID="back-button"
             accessibilityRole="button"
@@ -426,14 +426,11 @@ export function Loading({ testID }: { testID?: string }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  // Fixed header above the scroll area, so content never slides under it.
   topBar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 1,
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xs,
   },
   backButton: {
     width: MIN_TOUCH_TARGET,
@@ -443,7 +440,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
-  contentUnderBar: { paddingTop: spacing.md + MIN_TOUCH_TARGET + spacing.md },
+  contentUnderBar: { paddingTop: spacing.sm },
   titleBlock: { gap: spacing.xs, marginBottom: spacing.xs },
   sectionTitle: {
     flexDirection: 'row',
