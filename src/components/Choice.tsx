@@ -2,15 +2,20 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MIN_TOUCH_TARGET, radius, spacing, typography, useColors } from '@/theme/tokens';
 
-/** Accessible single choice: a labelled radio group of pill chips. */
+/**
+ * Accessible single choice: a labelled radio group of pill chips. `segmented`
+ * keeps short options on one row with equal widths (for example a radius).
+ */
 export function Choice<T extends string>({
   label,
   options,
   value,
   onChange,
   testID,
+  segmented = false,
 }: {
   label: string;
+  segmented?: boolean;
   options: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
@@ -20,7 +25,7 @@ export function Choice<T extends string>({
   return (
     <View style={styles.group} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
-      <View style={styles.row}>
+      <View style={[styles.row, segmented ? styles.noWrap : null]}>
         {options.map((option) => {
           const selected = option.value === value;
           return (
@@ -33,6 +38,7 @@ export function Choice<T extends string>({
               onPress={() => onChange(option.value)}
               style={({ pressed }) => [
                 styles.chip,
+                segmented ? styles.segment : null,
                 {
                   borderColor: selected ? colors.primary : colors.borderStrong,
                   backgroundColor: selected
@@ -43,7 +49,7 @@ export function Choice<T extends string>({
                 },
               ]}
             >
-              {selected ? (
+              {selected && !segmented ? (
                 <MaterialCommunityIcons name="check" size={18} color={colors.onPrimary} />
               ) : null}
               <Text style={[styles.chipText, { color: selected ? colors.onPrimary : colors.text }]}>
@@ -133,12 +139,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
   },
+  noWrap: { flexWrap: 'nowrap' },
+  segment: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.xs },
   chipText: typography.label,
   stepRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    padding: spacing.xs + spacing.xxs,
+    padding: spacing.xs,
     borderWidth: 1,
     borderRadius: radius.pill,
   },

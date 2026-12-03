@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import type { TFunction } from 'i18next';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import {
   createHostingApi,
   uuidV7,
@@ -13,7 +15,6 @@ import {
 import { useAuth } from '@/auth/AuthProvider';
 import { Button, type IconName } from '@/components/Button';
 import {
-  Badge,
   Body,
   Card,
   EmptyState,
@@ -26,12 +27,15 @@ import {
   ScreenTitle,
   SeatMeter,
   SectionTitle,
+  StatusTimeline,
+  type TimelineStep,
   type Tone,
 } from '@/components/ui';
+import { DateTimeField } from '@/components/DateTimeField';
 import { Choice, Stepper } from '@/components/Choice';
 import { Checkbox, TextField } from '@/components/FormControls';
 import { apiBaseUrl } from '@/config/env';
-import { spacing } from '@/theme/tokens';
+import { radius, spacing, typography, useColors } from '@/theme/tokens';
 import {
   DEFAULT_SETUP,
   buildSelection,
@@ -330,9 +334,30 @@ export function HostSessionScreen() {
   }
 
   const openSeats = Math.max(0, capacity - (hostPlays ? 1 : 0));
+  // Fixed bottom bar: live seats summary and the main action stay in reach.
+  const footer = (
+    <>
+      <SeatMeter
+        compact
+        testID="seats-preview"
+        available={openSeats}
+        capacity={capacity}
+        label={t('hosting.host.seatsPreview', { count: openSeats })}
+      />
+      <ErrorText message={error} />
+      <Button
+        testID="host-create"
+        icon="check"
+        label={t('hosting.host.create')}
+        busy={create.isPending}
+        disabled={!choice || !selectedVenue || title.trim().length < 3}
+        onPress={() => create.mutate()}
+      />
+    </>
+  );
 
   return (
-    <Screen testID="host-screen">
+    <Screen testID="host-screen" footer={footer}>
       <Title>{t('hosting.host.title')}</Title>
 
       <SectionTitle icon="map-marker-outline">{t('hosting.host.sectionWhen')}</SectionTitle>
@@ -385,28 +410,26 @@ export function HostSessionScreen() {
         />
         <View style={styles.pair}>
           <View style={styles.flex}>
-            <TextField
+            <DateTimeField
+              mode="date"
               testID="host-date"
               label={t('hosting.host.date')}
-              hint={t('hosting.host.dateHint')}
               value={date}
-              onChangeText={edit(setDate)}
-              maxLength={10}
-              autoCapitalize="none"
+              minimumDate={new Date()}
+              onChange={edit(setDate)}
             />
           </View>
           <View style={styles.flex}>
-            <TextField
+            <DateTimeField
+              mode="time"
               testID="host-time"
               label={t('hosting.host.time')}
-              hint={t('hosting.host.timeHint')}
               value={time}
-              onChangeText={edit(setTime)}
-              maxLength={5}
-              autoCapitalize="none"
+              onChange={edit(setTime)}
             />
           </View>
         </View>
+        <Body muted>{t('hosting.host.timeHint')}</Body>
         <Stepper
           testID="host-duration"
           label={t('hosting.host.duration', { hours: duration })}
@@ -548,24 +571,6 @@ export function HostSessionScreen() {
           <Body muted>{t('hosting.host.unsupported')}</Body>
         </>
       )}
-
-      <Card tone="primary">
-        <SeatMeter
-          testID="seats-preview"
-          available={openSeats}
-          capacity={capacity}
-          label={t('hosting.host.seatsPreview', { count: openSeats })}
-        />
-        <Button
-          testID="host-create"
-          icon="check"
-          label={t('hosting.host.create')}
-          busy={create.isPending}
-          disabled={!choice || !selectedVenue || title.trim().length < 3}
-          onPress={() => create.mutate()}
-        />
-      </Card>
-      <ErrorText message={error} />
     </Screen>
   );
 }
@@ -592,6 +597,57 @@ export function formatWhen(session: Session | SessionCard, language: string) {
   }
 }
 
+/** Draft → Published → Played; a cancelled game ends at "Cancelled". */
+function timelineSteps(s: Session, t: TFunction): TimelineStep[] {
+  const label = (key: 'draft' | 'published' | 'played' | 'cancelled') =>
+    t(`hosting.session.timeline.${key}`);
+  if (s.lifecycle === 'cancelled') {
+    return [
+      { label: label('draft'), state: 'done' },
+      ...(s.publishedAt ? [{ label: label('published'), state: 'done' as const }] : []),
+      { label: label('cancelled'), state: 'current', tone: 'danger' },
+    ];
+  }
+  const order = ['draft', 'published', 'completed'];
+  const at = Math.max(0, order.indexOf(s.lifecycle));
+  return (['draft', 'published', 'played'] as const).map((key, index) => ({
+    label: label(key),
+    state: index < at ? 'done' : index === at ? 'current' : 'next',
+    tone: index === at && key === 'published' ? 'success' : undefined,
+  }));
+}
+
+/** Success state after publishing: a springy check and what happens next. */
+function LiveMoment() {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const [scale] = useState(() => new Animated.Value(0.6));
+  useEffect(() => {
+    Animated.spring(scale, { toValue: 1, friction: 4, useNativeDriver: true }).start();
+  }, [scale]);
+  return (
+    <View
+      testID="session-live"
+      accessibilityLiveRegion="polite"
+      style={[styles.live, { backgroundColor: colors.successSoft }]}
+    >
+      <Animated.View
+        style={[styles.liveIcon, { backgroundColor: colors.success, transform: [{ scale }] }]}
+      >
+        <MaterialCommunityIcons name="check-bold" size={28} color={colors.successSoft} />
+      </Animated.View>
+      <View style={styles.flex}>
+        <Text accessibilityRole="header" style={[typography.heading, { color: colors.text }]}>
+          {t('hosting.session.liveTitle')}
+        </Text>
+        <Text style={[typography.body, { color: colors.text }]}>
+          {t('hosting.session.liveBody')}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 /** Session detail: seats, host seat toggle, publication, cancellation, address. */
 export function SessionScreen({ id }: { id: string }) {
   const { t } = useTranslation();
@@ -600,6 +656,8 @@ export function SessionScreen({ id }: { id: string }) {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [showAddress, setShowAddress] = useState(false);
+  // Peak moment: a short celebration right after publishing.
+  const [justPublished, setJustPublished] = useState(false);
   const session = useQuery({
     queryKey: hostingKeys.session(id),
     queryFn: () => authorized((token) => api.session(token, id)),
@@ -649,16 +707,40 @@ export function SessionScreen({ id }: { id: string }) {
   const when = formatWhen(s, language);
   const definition = catalogue.data?.formats.find((f) => f.code === s.format.formatCode);
   const formatLabel = s.format.customLabel ?? definition?.label[language] ?? s.format.formatCode;
+  const publish = () =>
+    act.mutate((token, current) => api.publish(token, current.id, current.version), {
+      onSuccess: () => setJustPublished(true),
+    });
+  const footer =
+    isHost && s.lifecycle === 'draft' ? (
+      <>
+        <Body muted>{t('hosting.session.publishNote')}</Body>
+        <Button
+          testID="session-publish"
+          icon="publish"
+          label={t('hosting.session.publish')}
+          busy={act.isPending}
+          onPress={publish}
+        />
+      </>
+    ) : undefined;
 
   return (
-    <Screen testID="session-screen" back>
+    <Screen testID="session-screen" back footer={footer}>
       <Title>{s.title}</Title>
-      <Badge
-        testID="session-lifecycle"
-        tone={LIFECYCLE_TONE[s.lifecycle] ?? 'neutral'}
-        icon={LIFECYCLE_ICON[s.lifecycle]}
-        label={t(`hosting.session.lifecycle.${s.lifecycle as 'draft'}`)}
-      />
+      {justPublished && s.lifecycle === 'published' ? <LiveMoment /> : null}
+      <Card>
+        <StatusTimeline
+          testID="session-lifecycle"
+          label={t('hosting.session.timeline.label')}
+          stateLabels={{
+            done: t('hosting.session.timeline.done'),
+            current: t('hosting.session.timeline.current'),
+            next: t('hosting.session.timeline.next'),
+          }}
+          steps={timelineSteps(s, t)}
+        />
+      </Card>
       <Card>
         <SeatMeter
           testID="session-seats"
@@ -722,20 +804,6 @@ export function SessionScreen({ id }: { id: string }) {
                 )
               }
             />
-          ) : null}
-          {s.lifecycle === 'draft' ? (
-            <>
-              <Body muted>{t('hosting.session.publishNote')}</Body>
-              <Button
-                testID="session-publish"
-                icon="publish"
-                label={t('hosting.session.publish')}
-                busy={act.isPending}
-                onPress={() =>
-                  act.mutate((token, current) => api.publish(token, current.id, current.version))
-                }
-              />
-            </>
           ) : null}
           {open ? (
             <>
@@ -819,4 +887,18 @@ const styles = StyleSheet.create({
   pair: { flexDirection: 'row', gap: spacing.md },
   selected: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   venueCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  live: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+  },
+  liveIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

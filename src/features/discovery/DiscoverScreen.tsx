@@ -13,6 +13,7 @@ import {
   Card,
   EmptyState,
   InfoRow,
+  ListRow,
   Loading,
   Notice,
   Screen,
@@ -64,6 +65,7 @@ export function DiscoverScreen({
   const [position, setPosition] = useState<Position | null>(null);
   const [location, setLocation] = useState<LocationState>({ status: 'idle' });
   const [radiusKm, setRadiusKm] = useState<Radius>('25');
+  const [openedAt] = useState(() => Date.now());
 
   const results = useInfiniteQuery({
     // Position stays in memory only (no query persistence in this app).
@@ -97,6 +99,16 @@ export function DiscoverScreen({
     }
   };
 
+  // Never a blank start: the next games the player hosts, before any search.
+  const mine = useQuery({
+    queryKey: hostingKeys.mine,
+    queryFn: () => client.authorized((token) => api.mySessions(token)),
+  });
+  const upcoming = (mine.data ?? [])
+    .filter((s) => s.lifecycle === 'published' && Date.parse(s.startsAt) > openedAt)
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+    .slice(0, 3);
+
   const sessions = results.data?.pages.flatMap((p) => p.sessions) ?? [];
   const origin = results.data?.pages[0]?.origin;
   const label = (card: DiscoveryCard) => {
@@ -107,10 +119,26 @@ export function DiscoverScreen({
       : name;
   };
 
+  // Main action in the thumb zone: always reachable above the tab bar.
+  const action = (
+    <Button
+      testID="discover-use-location"
+      icon={position ? 'refresh' : 'crosshairs-gps'}
+      label={t(
+        position
+          ? 'discover.refresh'
+          : location.status === 'idle' || location.status === 'locating'
+            ? 'discover.useLocation'
+            : 'discover.retry',
+      )}
+      busy={location.status === 'locating' || results.isFetching}
+      onPress={() => void findGames()}
+    />
+  );
+
   return (
-    <Screen testID="discover-screen">
+    <Screen testID="discover-screen" footer={action}>
       <Card tone="hero" style={styles.hero}>
-        <Text style={[typography.overline, { color: colors.onHeroMuted }]}>{t('app.title')}</Text>
         <Text accessibilityRole="header" style={[typography.title, { color: colors.onHero }]}>
           {t('home.title', { name: me.data?.displayName ?? '' })}
         </Text>
@@ -123,6 +151,7 @@ export function DiscoverScreen({
 
       <Choice
         testID="discover-radius"
+        segmented
         label={t('discover.radius')}
         options={RADII.map((value) => ({ value, label: t('discover.km', { value }) }))}
         value={radiusKm}
@@ -145,6 +174,25 @@ export function DiscoverScreen({
         <Notice testID="discover-location-unavailable" message={t('discover.unavailable')} />
       ) : null}
 
+      {position === null && upcoming.length > 0 ? (
+        <>
+          <SectionTitle icon="calendar-star">{t('discover.upcoming')}</SectionTitle>
+          {upcoming.map((s, index) => {
+            const w = formatWhen(s, language);
+            return (
+              <ListRow
+                key={s.id}
+                href={`/sessions/${s.id}`}
+                testID={`discover-upcoming-${index}`}
+                icon="calendar-clock"
+                title={s.title}
+                subtitle={`${w.date}, ${w.start} · ${s.city?.name ?? ''}`}
+              />
+            );
+          })}
+        </>
+      ) : null}
+
       {position === null ? (
         <Card testID="discover-explain">
           <InfoRow icon="map-marker-radius-outline">{t('discover.explain')}</InfoRow>
@@ -153,20 +201,6 @@ export function DiscoverScreen({
           </InfoRow>
         </Card>
       ) : null}
-
-      <Button
-        testID="discover-use-location"
-        icon={position ? 'refresh' : 'crosshairs-gps'}
-        label={t(
-          position
-            ? 'discover.refresh'
-            : location.status === 'idle' || location.status === 'locating'
-              ? 'discover.useLocation'
-              : 'discover.retry',
-        )}
-        busy={location.status === 'locating' || results.isFetching}
-        onPress={() => void findGames()}
-      />
 
       {results.isPending && position ? <Loading /> : null}
       {results.error ? (

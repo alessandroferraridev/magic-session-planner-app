@@ -208,5 +208,5 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  value: { fontWeight: '600' },
+  value: { fontWeight: '700' },
 });
