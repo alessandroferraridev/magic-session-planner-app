@@ -4,17 +4,21 @@ name: E2E iOS
 # runner (free for public repositories). macOS runners have no Docker, so
 # PostgreSQL/PostGIS come from Homebrew. Per the testing strategy it runs
 # for native-configuration changes, on dev, and on demand.
+# The iOS build takes about an hour on the free Intel macOS runners, so it
+# does not run on pull requests (Android E2E is the required device check).
+# It runs on dev when native configuration or dependencies change, and on
+# demand: gh workflow run e2e-ios.yml --ref <branch> -f api_ref=dev
 on:
-  pull_request:
+  push:
+    branches: [dev]
     paths:
       - app.json
       - app.config.ts
       - package.json
       - package-lock.json
-      - .maestro/**
+      - modules/**
+      - plugins/**
       - .github/workflows/e2e-ios.yml
-  push:
-    branches: [dev]
   workflow_dispatch:
     inputs:
       api_ref:
@@ -34,8 +38,10 @@ env:
 jobs:
   ios:
     name: iOS E2E smoke
-    runs-on: macos-latest
-    timeout-minutes: 90
+    # Intel image: arm64 macOS runners were repeatedly not acquired
+    # (capacity); both are free for public repositories.
+    runs-on: macos-26-intel
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -74,7 +80,8 @@ jobs:
           npm ci
           npm run build
           npm run migration:run
-          nohup node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &
+          # Real API + controlled issuer keys and the test-only token route.
+          nohup npm run e2e:server > "$RUNNER_TEMP/api.log" 2>&1 &
           for i in $(seq 1 30); do
             curl -fsS http://localhost:3000/health/ready && break
             sleep 1
@@ -86,21 +93,56 @@ jobs:
             echo "- API: \`$(git rev-parse HEAD)\` ($API_REF)"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Build simulator app (Release, unsigned)
+      # Expo SDK 58 Swift packages need Swift 6.2+ and fail on Xcode 26.3; the image's
+      # default Xcode can be older. Pick the newest installed Xcode 26.
+      - name: Select Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          test -n "$XCODE" || { echo "No Xcode 26 on this runner"; ls -d /Applications/Xcode*.app; exit 1; }
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+          swift --version
+
+      - name: Build simulator app (Release, ad-hoc signed)
         env:
           APP_VARIANT: staging
+          # E2E-only build: Google sign-in is answered by the E2E test API.
+          APP_E2E_AUTH: "true"
           EXPO_PUBLIC_API_BASE_URL: http://localhost:3000
         run: |
+          set -o pipefail
           npm ci
           npx expo prebuild --platform ios
           WORKSPACE=$(ls -d ios/*.xcworkspace | head -1)
           SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          LOG="$RUNNER_TEMP/xcodebuild.log"
+          # Unsigned build: signing settings on the command line would also
+          # apply to the Pods targets and break Expo's xcframework scripts.
           xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" \
             -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tail -50
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO > "$LOG" 2>&1 || {
+              grep -nE "error:|fatal error|BUILD FAILED" -B3 -A8 "$LOG" | head -150
+              tail -60 "$LOG"
+              exit 1
+            }
+          tail -5 "$LOG"
           APP_PATH=$(find build/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
+          test -d "$APP_PATH"
+          # Ad-hoc signature with an application identifier: the simulator
+          # keychain (expo-secure-store) rejects apps without one.
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")
+          cat > "$RUNNER_TEMP/e2e.entitlements" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>application-identifier</key><string>$BUNDLE_ID</string>
+            <key>keychain-access-groups</key><array><string>$BUNDLE_ID</string></array>
+          </dict></plist>
+          PLIST
           echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
+          echo "BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
+          echo "XCODEBUILD_LOG=$LOG" >> "$GITHUB_ENV"
 
       - name: Boot simulator and install
         run: |
@@ -109,9 +151,38 @@ jobs:
             const all = Object.entries(d).filter(([r]) => r.includes("iOS")).flatMap(([, v]) => v);
             const phone = all.reverse().find((x) => x.name.startsWith("iPhone"));
             process.stdout.write(phone.udid);')
+          test -d "$APP_PATH" || { echo "No simulator app was built"; exit 1; }
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APP_PATH"
+          # Ad-hoc signing like Xcode: nested frameworks first, then the app.
+          # A deep signature that stamps app entitlements on every framework
+          # is refused at launch ("spawn failed, error=162: Codesigning issue").
+          sign_app() {
+            find "$APP_PATH" -depth \( -name '*.framework' -o -name '*.dylib' -o -name '*.appex' \) -print0 |
+              while IFS= read -r -d '' item; do codesign --force --sign - --timestamp=none "$item"; done
+            if [ "$1" = entitlements ]; then
+              codesign --force --sign - --timestamp=none --generate-entitlement-der \
+                --entitlements "$RUNNER_TEMP/e2e.entitlements" "$APP_PATH"
+            else
+              codesign --force --sign - --timestamp=none "$APP_PATH"
+            fi
+            codesign --verify --deep --strict "$APP_PATH"
+            codesign -d --entitlements - "$APP_PATH" 2>&1 | head -10
+          }
+          # Install and prove the app process starts before handing over to Maestro.
+          try_launch() {
+            xcrun simctl install "$UDID" "$APP_PATH" &&
+              xcrun simctl launch "$UDID" "$BUNDLE_ID" &&
+              sleep 5 &&
+              xcrun simctl terminate "$UDID" "$BUNDLE_ID"
+          }
+          sign_app entitlements
+          if ! try_launch; then
+            echo "::warning::App did not start with entitlements; retrying with a plain ad-hoc signature"
+            xcrun simctl uninstall "$UDID" "$BUNDLE_ID" || true
+            sign_app plain
+            try_launch
+          fi
 
       - name: Install Maestro
         run: |
@@ -119,6 +190,9 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       - name: Run Maestro
+        env:
+          # The XCTest driver starts slowly on the Intel runners (default 120 s).
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
         run: npm run test:e2e:ios -- --format junit --output "$RUNNER_TEMP/maestro-report.xml" --debug-output "$RUNNER_TEMP/maestro" --test-output-dir "$RUNNER_TEMP/maestro/artifacts"
 
       - name: Upload diagnostics

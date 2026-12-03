@@ -121,9 +121,9 @@ Android (Linux, macOS or Windows):
 
 iOS (macOS only):
 
-1. Start the API and database.
-2. `EXPO_PUBLIC_API_BASE_URL=http://localhost:3000 npx expo prebuild --platform ios`, build the `Release` configuration for `iphonesimulator` with `xcodebuild` (see `.github/workflows/e2e-ios.yml`), boot a simulator and `xcrun simctl install booted <App>.app`.
-3. `npm run test:e2e:ios` (smoke flow only: Google on iOS is not available yet)
+1. Start the database and the API E2E server.
+2. `APP_E2E_AUTH=true EXPO_PUBLIC_API_BASE_URL=http://localhost:3000 npx expo prebuild --platform ios`, build the `Release` configuration for `iphonesimulator` with `xcodebuild` (see `.github/workflows/e2e-ios.yml`), boot a simulator and `xcrun simctl install booted <App>.app`.
+3. `npm run test:e2e:ios` (all flows; the E2E build replaces Google sign-in, which is not available on iOS yet). Build with `APP_E2E_AUTH=true` and sign ad-hoc as the workflow does: nested frameworks first, then the app with an `application-identifier`/`keychain-access-groups` entitlement (DER), because unsigned simulator apps cannot use the keychain. A single `codesign --deep` with entitlements is refused at launch on iOS 26 ("Codesigning issue"); the workflow launches the app once before Maestro and falls back to a plain ad-hoc signature if needed.
 
 ## CI
 
@@ -133,7 +133,7 @@ iOS (macOS only):
 | CI / `Lint, typecheck, bundle` | ubuntu-latest | `expo install --check`, Prettier, ESLint, `tsc`, Android+iOS bundle export |
 | CI / `Unit tests`, `Integration tests`, `Coverage gates` | ubuntu-latest | Jest suites |
 | E2E Android / `Android E2E smoke` | ubuntu-latest (KVM emulator, API level 34) | Checks out the API (`dev` by default), runs it with PostGIS 18, fails if the committed generated client differs from that API's OpenAPI export, builds a release APK, runs Maestro; records app and API revisions in the job summary |
-| E2E iOS / `iOS E2E smoke` | macos-latest | Same with Homebrew PostGIS and the iOS simulator; runs for native-configuration changes, on `dev` and on demand (`workflow_dispatch`) |
+| E2E iOS / `iOS E2E smoke` | macos-26-intel (Xcode 26) | Same with Homebrew PostGIS and the iOS simulator. About an hour, so it does not run on pull requests and is not required: it runs on `dev` when native configuration or dependencies change (`app.json`, `app.config.ts`, `package*.json`, `modules/`, `plugins/`) and on demand (`gh workflow run e2e-ios.yml --ref <branch> -f api_ref=dev`) |
 
 Only standard runners and included artifact storage are used (diagnostics kept 3 days, only on failure).
 
