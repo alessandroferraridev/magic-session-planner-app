@@ -139,8 +139,26 @@ export function VenuesScreen() {
     onError: (e) => setError(hostingErrorMessage(e, t)),
   });
 
+  // Once an address is chosen, saving is the main action: fixed at the bottom.
+  const footer =
+    picked || error ? (
+      <>
+        <ErrorText message={error} />
+        {picked ? (
+          <Button
+            testID="venue-save"
+            icon="content-save-outline"
+            label={t('hosting.venues.save')}
+            busy={save.isPending}
+            disabled={name.trim().length < 2}
+            onPress={() => save.mutate(picked)}
+          />
+        ) : null}
+      </>
+    ) : undefined;
+
   return (
-    <Screen testID="venues-screen" back>
+    <Screen testID="venues-screen" back footer={footer}>
       <Title subtitle={t('hosting.venues.intro')}>{t('hosting.venues.title')}</Title>
       {venues.isPending ? <Loading /> : null}
       {venues.data?.length === 0 ? (
@@ -218,17 +236,8 @@ export function VenuesScreen() {
               { value: 'private_home', label: t('hosting.venues.privateHome') },
             ]}
           />
-          <Button
-            testID="venue-save"
-            icon="content-save-outline"
-            label={t('hosting.venues.save')}
-            busy={save.isPending}
-            disabled={name.trim().length < 2}
-            onPress={() => save.mutate(picked)}
-          />
         </Card>
       ) : null}
-      <ErrorText message={error} />
     </Screen>
   );
 }

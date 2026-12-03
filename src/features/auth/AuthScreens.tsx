@@ -149,7 +149,21 @@ export function OnboardingScreen({ userId }: { userId: string }) {
   if (me.isPending) return <Centered testID="onboarding-loading" />;
 
   return (
-    <Screen testID="onboarding-screen">
+    <Screen
+      testID="onboarding-screen"
+      footer={
+        <>
+          <Notice message={formError} />
+          <Button
+            testID="onboarding-submit"
+            label={t('onboarding.submit')}
+            disabled={!adult || !policy || !me.data}
+            busy={save.isPending}
+            onPress={submit}
+          />
+        </>
+      }
+    >
       <ScreenTitle
         overline={t('app.title')}
         title={t('onboarding.title')}
@@ -180,14 +194,6 @@ export function OnboardingScreen({ userId }: { userId: string }) {
           onChange={setPolicy}
         />
       </Card>
-      <Notice message={formError} />
-      <Button
-        testID="onboarding-submit"
-        label={t('onboarding.submit')}
-        disabled={!adult || !policy || !me.data}
-        busy={save.isPending}
-        onPress={submit}
-      />
     </Screen>
   );
 }
