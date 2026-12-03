@@ -6,18 +6,18 @@ Start with the [shared development plan](../magic-session-planner-docs/README.md
 
 ## Current state (roadmap step 1, first increment)
 
-| Area | Implemented |
-| --- | --- |
-| Framework | Expo SDK 58 (React Native 0.88, React 19.3), TypeScript strict, Expo Router, ESLint (`eslint-config-expo`), Prettier |
+| Area              | Implemented                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework         | Expo SDK 58 (React Native 0.88, React 19.3), TypeScript strict, Expo Router, ESLint (`eslint-config-expo`), Prettier                                                                                                                                                                                                                                                                              |
 | Sign-in providers | Google and Apple are prepared; **Apple is disabled**. The app shows `GET /v1/auth/providers` (what the API enables) intersected with what the build supports (`extra.buildAuthProviders`: Google, plus Apple only with `APP_APPLE_SIGN_IN=true`, which also adds the iOS Sign in with Apple capability and needs the paid Apple Developer Program). The status screen lists the effective methods |
-| Variants | `app.config.ts`: `APP_VARIANT=staging` (default) → `com.alessandroferraridev.magicsessionplanner.staging`, scheme `magicsessionplanner-staging`; `production` → base identifiers. Cleartext HTTP allowed only in staging builds (local/emulator test API) |
-| Server state | TanStack Query with no polling, no automatic retry, no refetch on focus/reconnect |
-| API access | `src/api`: fetch client with 10 s timeout and typed errors (`configuration`, `network`, `timeout`, `http`, `invalid-response`); types generated from the API OpenAPI document into `src/api/generated/openapi.ts` (`npm run api:generate`), with runtime guards on responses |
-| Localization | i18next/react-i18next, English and Italian catalogs (`src/i18n/resources.ts`), device language detection with English fallback, explicit persisted language setting (expo-secure-store), locale-aware time formatting |
-| UI | Design system in `src/theme/tokens.ts` and `src/components` (see [Design system](#design-system)): light/dark tokens with AA contrast, shared controls with roles, states and 48 dp targets |
-| Screen | `ApiStatusScreen` queries `GET /health/ready` once on entry and shows loading, connected / database-not-ready / pending-migration, or an error with an explicit retry; status is announced to screen readers |
-| Tests | Jest + jest-expo + React Native Testing Library 14 (unit and integration), Maestro installed-app smoke flow |
-| CI | GitHub Actions: standard Linux jobs, Android emulator E2E on Linux, iOS simulator E2E on macOS |
+| Variants          | `app.config.ts`: `APP_VARIANT=staging` (default) → `com.alessandroferraridev.magicsessionplanner.staging`, scheme `magicsessionplanner-staging`; `production` → base identifiers. Cleartext HTTP allowed only in staging builds (local/emulator test API)                                                                                                                                         |
+| Server state      | TanStack Query with no polling, no automatic retry, no refetch on focus/reconnect                                                                                                                                                                                                                                                                                                                 |
+| API access        | `src/api`: fetch client with 10 s timeout and typed errors (`configuration`, `network`, `timeout`, `http`, `invalid-response`); types generated from the API OpenAPI document into `src/api/generated/openapi.ts` (`npm run api:generate`), with runtime guards on responses                                                                                                                      |
+| Localization      | i18next/react-i18next, English and Italian catalogs (`src/i18n/resources.ts`), device language detection with English fallback, explicit persisted language setting (expo-secure-store), locale-aware time formatting                                                                                                                                                                             |
+| UI                | Design system in `src/theme/tokens.ts` and `src/components` (see [Design system](#design-system)): light/dark tokens with AA contrast, shared controls with roles, states and 48 dp targets                                                                                                                                                                                                       |
+| Screen            | `ApiStatusScreen` queries `GET /health/ready` once on entry and shows loading, connected / database-not-ready / pending-migration, or an error with an explicit retry; status is announced to screen readers                                                                                                                                                                                      |
+| Tests             | Jest + jest-expo + React Native Testing Library 14 (unit and integration), Maestro installed-app smoke flow                                                                                                                                                                                                                                                                                       |
+| CI                | GitHub Actions: standard Linux jobs, Android emulator E2E on Linux, iOS simulator E2E on macOS                                                                                                                                                                                                                                                                                                    |
 
 Later sections describe sign-in (step 2), hosting (step 3), tab navigation and discovery (step 4).
 
@@ -42,28 +42,28 @@ npm run ios             # expo run:ios (macOS only)
 
 ### API address per device
 
-| Target | `EXPO_PUBLIC_API_BASE_URL` |
-| --- | --- |
-| Android emulator | unset (development default `http://10.0.2.2:3000`) |
-| iOS simulator | unset (development default `http://localhost:3000`) |
-| Physical device (same Wi-Fi) | `http://<computer LAN IP>:3000`, e.g. `http://192.168.1.20:3000`; allow inbound TCP 3000 in the computer firewall |
-| Staging API (Vercel, Frankfurt) | `https://msp-api-staging.vercel.app` (works from any network) |
-| Release/test build | always set explicitly; the screen shows a configuration error otherwise |
+| Target                          | `EXPO_PUBLIC_API_BASE_URL`                                                                                        |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Android emulator                | unset (development default `http://10.0.2.2:3000`)                                                                |
+| iOS simulator                   | unset (development default `http://localhost:3000`)                                                               |
+| Physical device (same Wi-Fi)    | `http://<computer LAN IP>:3000`, e.g. `http://192.168.1.20:3000`; allow inbound TCP 3000 in the computer firewall |
+| Staging API (Vercel, Frankfurt) | `https://msp-api-staging.vercel.app` (works from any network)                                                     |
+| Release/test build              | always set explicitly; the screen shows a configuration error otherwise                                           |
 
 `EXPO_PUBLIC_*` values are embedded in the bundle at build time: never put secrets there. Restart Metro after changing `.env`.
 
 ## Commands
 
-| Command | Purpose |
-| --- | --- |
-| `npm run lint` / `format:check` / `typecheck` | Static checks |
-| `npm run api:generate` | Regenerates `src/api/generated/openapi.ts` from `OPENAPI_SOURCE` (default `../magic-session-planner-api/openapi/openapi.json`, produced there by `npm run openapi:export`; a URL such as `https://msp-api-staging.vercel.app/docs-json` also works). Commit the result |
-| `npm run build:validate` | Exports the Android and iOS JavaScript bundles (no native SDK needed) |
-| `npm run test:unit` | `test/unit`: env resolution, HTTP client, readiness parsing, i18n catalogs/language selection, shared controls, query defaults |
-| `npm run test:integration` | `test/integration`: status screen with providers, query cache, i18n and a controlled `fetch` (loading, success, DB down, pending migrations, errors, explicit retry, no polling, language switch) |
-| `npm run test:coverage` | Unit + integration with the 80/75 gates |
-| `npm run test:e2e:android` | Maestro flows in `.maestro` on the running Android emulator/device |
-| `npm run test:e2e:ios` | Maestro flows in `.maestro` on the booted iOS simulator |
+| Command                                       | Purpose                                                                                                                                                                                                                                                                |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run lint` / `format:check` / `typecheck` | Static checks                                                                                                                                                                                                                                                          |
+| `npm run api:generate`                        | Regenerates `src/api/generated/openapi.ts` from `OPENAPI_SOURCE` (default `../magic-session-planner-api/openapi/openapi.json`, produced there by `npm run openapi:export`; a URL such as `https://msp-api-staging.vercel.app/docs-json` also works). Commit the result |
+| `npm run build:validate`                      | Exports the Android and iOS JavaScript bundles (no native SDK needed)                                                                                                                                                                                                  |
+| `npm run test:unit`                           | `test/unit`: env resolution, HTTP client, readiness parsing, i18n catalogs/language selection, shared controls, query defaults                                                                                                                                         |
+| `npm run test:integration`                    | `test/integration`: status screen with providers, query cache, i18n and a controlled `fetch` (loading, success, DB down, pending migrations, errors, explicit retry, no polling, language switch)                                                                      |
+| `npm run test:coverage`                       | Unit + integration with the 80/75 gates                                                                                                                                                                                                                                |
+| `npm run test:e2e:android`                    | Maestro flows in `.maestro` on the running Android emulator/device                                                                                                                                                                                                     |
+| `npm run test:e2e:ios`                        | Maestro flows in `.maestro` on the booted iOS simulator                                                                                                                                                                                                                |
 
 ## Sign-in and sessions (roadmap step 2)
 
@@ -71,7 +71,7 @@ npm run ios             # expo run:ios (macOS only)
 - **Flow** (`src/auth/auth-client.ts`): `POST /v1/auth/google/start` with the installation ID and an S256 code challenge → Credential Manager with the returned nonce → `POST /v1/auth/google/exchange` with the verifier and ID token → application tokens.
 - **Apple (prepared, disabled)**: `src/auth/apple-sign-in.ts`. On iOS `expo-apple-authentication` (no scopes, transaction nonce) returns the ID token and the authorization code for `POST /v1/auth/apple/exchange`. On Android the start response carries Apple's authorization URL: `expo-web-browser` opens it in the system browser, the API callback returns to `extra.appleReturnUrl` (`<scheme>://auth/apple`, must equal the API's `APPLE_APP_RETURN_URL`) with only a one-time 60-second code, redeemed by `POST /v1/auth/complete` with the app-held verifier. The route `src/app/auth/apple.tsx` only redirects home. Builds without `APP_APPLE_SIGN_IN=true` use an adapter that reports Apple unavailable, and the button appears only when both the API and the build enable Apple.
 - **Linking/unlinking** (settings, shown only when a second provider is enabled): `POST /v1/me/identities/{provider}/start` → fresh proofs bound to that nonce (link: current and new provider; unlink: the remaining one; Apple on Android via the browser code) → `POST …/link` or `DELETE /v1/me/identities/{provider}`. Unlinking asks for confirmation, explains that every device is signed out, and signs this device out afterwards. With one method the screen explains that losing it cannot be recovered in the app. While Apple is disabled none of this is offered.
- refresh token and installation ID in `expo-secure-store`; the access token only in memory. Refreshes are serialized (a consumed refresh token is never presented twice); an authorized call that gets `401` refreshes and retries once; a rejected refresh signs out. Logout and "sign out everywhere" always clear local state.
+  refresh token and installation ID in `expo-secure-store`; the access token only in memory. Refreshes are serialized (a consumed refresh token is never presented twice); an authorized call that gets `401` refreshes and retries once; a rejected refresh signs out. Logout and "sign out everywhere" always clear local state.
 - **Screens**: sign-in (Google; Apple only when enabled; provider recovery guidance), onboarding (public display name, 18+ declaration, policy acknowledgement of the API's current version), home, settings (language, sign-in methods with link/unlink when available, signed-in devices with per-device sign-out, sign out / sign out everywhere). Server status stays reachable from sign-in and home.
 - **Tests**: unit tests for the client (refresh serialization, retry rules, logout), device secrets (S256), error mapping and the API client; integration tests drive sign-in → onboarding → home and settings with controlled HTTP; the Maestro flow checks the signed-out start (Google only) and server status. Real Google consent cannot run in CI: verify it manually on the staging APK.
 - **Config**: `extra.googleWebClientId` (public) from `GOOGLE_WEB_CLIENT_ID` or the provisioned default.
@@ -107,13 +107,15 @@ npm run ios             # expo run:ios (macOS only)
 
 The app is not published on any store for now. Every push to `dev` runs **Android APK** (`.github/workflows/android-apk.yml`): a staging release APK pointing at `https://msp-api-staging.vercel.app`, `versionCode` = workflow run number, signed with the project release key and published as the only asset of the rolling pre-release **[staging-latest](https://github.com/alessandroferraridev/magic-session-planner-app/releases/tag/staging-latest)**. The job fails if the APK is not signed with the expected certificate.
 
+Versioned releases get their own APK: publishing a GitHub Release `vX.Y.Z` runs the same job on the tagged commit and attaches `msp-X.Y.Z.apk` to that release (still against the staging API until the pilot enables production). To attach or rebuild it for an existing release, run **Android APK** manually from `dev` with the `tag` input (for example `v0.1.0`).
+
 Testers: download the APK on the phone, allow installs from that source, install. Updates install over the previous build because the signing key stays the same.
 
-| Release signing certificate | Value |
-| --- | --- |
-| SHA-1 (Google OAuth Android client) | `6E:BF:A1:AF:A5:16:AB:FC:9B:7C:E4:BE:9B:D2:9A:4C:A4:77:03:18` |
-| SHA-256 | `02:8D:45:3B:A9:78:70:A1:9B:E1:29:B6:83:61:60:FA:69:F0:25:41:3E:C3:58:EE:9A:9E:E5:CC:27:36:8C:9E` |
-| Package | `com.alessandroferraridev.magicsessionplanner.staging` |
+| Release signing certificate         | Value                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------- |
+| SHA-1 (Google OAuth Android client) | `6E:BF:A1:AF:A5:16:AB:FC:9B:7C:E4:BE:9B:D2:9A:4C:A4:77:03:18`                                     |
+| SHA-256                             | `02:8D:45:3B:A9:78:70:A1:9B:E1:29:B6:83:61:60:FA:69:F0:25:41:3E:C3:58:EE:9A:9E:E5:CC:27:36:8C:9E` |
+| Package                             | `com.alessandroferraridev.magicsessionplanner.staging`                                            |
 
 The keystore and its password are held by the maintainer outside the repositories (back them up in a password manager) and exist in CI only as the `android-release` environment secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`. The config plugin `plugins/with-release-signing.js` reads them from environment variables at build time; without them, release builds keep the template's debug signing (local and E2E builds). Losing the key means testers must uninstall before installing builds signed with a new key.
 
@@ -145,13 +147,13 @@ iOS (macOS only):
 
 ## CI
 
-| Workflow / check | Runner | Content |
-| --- | --- | --- |
-| Android APK / `Build signed staging APK` | ubuntu-latest | On push to `dev`: signed staging APK published on the `staging-latest` pre-release |
-| CI / `Lint, typecheck, bundle` | ubuntu-latest | `expo install --check`, Prettier, ESLint, `tsc`, Android+iOS bundle export |
-| CI / `Unit tests`, `Integration tests`, `Coverage gates` | ubuntu-latest | Jest suites |
-| E2E Android / `Android E2E smoke` | ubuntu-latest (KVM emulator, API level 34) | Checks out the API (`dev` by default), runs it with PostGIS 18, fails if the committed generated client differs from that API's OpenAPI export, builds a release APK, runs Maestro; records app and API revisions in the job summary |
-| E2E iOS / `iOS E2E smoke` | macos-26-intel (Xcode 26) | Same with Homebrew PostGIS and the iOS simulator. About an hour, so it does not run on pull requests and is not required: it runs on `dev` when native configuration or dependencies change (`app.json`, `app.config.ts`, `package*.json`, `modules/`, `plugins/`) and on demand (`gh workflow run e2e-ios.yml --ref <branch> -f api_ref=dev`) |
+| Workflow / check                                         | Runner                                     | Content                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Android APK / `Build signed staging APK`                 | ubuntu-latest                              | On push to `dev`: signed staging APK published on the `staging-latest` pre-release; on a published `vX.Y.Z` release (or manual run with `tag`): `msp-X.Y.Z.apk` attached to that release                                                                                                                                                       |
+| CI / `Lint, typecheck, bundle`                           | ubuntu-latest                              | `expo install --check`, Prettier, ESLint, `tsc`, Android+iOS bundle export                                                                                                                                                                                                                                                                     |
+| CI / `Unit tests`, `Integration tests`, `Coverage gates` | ubuntu-latest                              | Jest suites                                                                                                                                                                                                                                                                                                                                    |
+| E2E Android / `Android E2E smoke`                        | ubuntu-latest (KVM emulator, API level 34) | Checks out the API (`dev` by default), runs it with PostGIS 18, fails if the committed generated client differs from that API's OpenAPI export, builds a release APK, runs Maestro; records app and API revisions in the job summary                                                                                                           |
+| E2E iOS / `iOS E2E smoke`                                | macos-26-intel (Xcode 26)                  | Same with Homebrew PostGIS and the iOS simulator. About an hour, so it does not run on pull requests and is not required: it runs on `dev` when native configuration or dependencies change (`app.json`, `app.config.ts`, `package*.json`, `modules/`, `plugins/`) and on demand (`gh workflow run e2e-ios.yml --ref <branch> -f api_ref=dev`) |
 
 Only standard runners and included artifact storage are used (diagnostics kept 3 days, only on failure).
 

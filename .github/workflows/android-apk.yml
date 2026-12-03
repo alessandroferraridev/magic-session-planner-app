@@ -1,19 +1,28 @@
 name: Android APK
 
-# Internal distribution (no store publication): every push to dev builds a
-# staging release APK against the staging API, signs it with the project's
-# release key and publishes it on the rolling "staging-latest" pre-release.
-# Testers install it directly; Apple and store builds are out of scope.
+# Internal distribution (no store publication). Every push to dev builds a
+# release-signed APK against the staging API and publishes it on the rolling
+# "staging-latest" pre-release. Publishing a versioned GitHub Release (vX.Y.Z),
+# or a manual run with that tag, builds the tagged commit and attaches
+# msp-X.Y.Z.apk to that release. The API stays staging until the pilot
+# enables production. Apple and store builds are out of scope.
 on:
   push:
     branches: [dev]
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Versioned release tag to build and attach to (e.g. v0.1.0); empty = staging-latest'
+        required: false
+        default: ''
 
 permissions:
   contents: write
 
 concurrency:
-  group: android-apk-${{ github.ref }}
+  group: android-apk-${{ github.event.release.tag_name || inputs.tag || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -26,9 +35,16 @@ jobs:
       APP_VARIANT: staging
       APP_BUILD_NUMBER: ${{ github.run_number }}
       EXPO_PUBLIC_API_BASE_URL: https://msp-api-staging.vercel.app
-      RELEASE_TAG: staging-latest
+      # Versioned release tag, or empty for the rolling staging build.
+      VERSION_TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
+      - name: Validate the release tag
+        if: env.VERSION_TAG != ''
+        run: |
+          [[ "$VERSION_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::tag must look like v1.2.3"; exit 1; }
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.VERSION_TAG || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -67,12 +83,25 @@ jobs:
           # Expected release certificate (see the app README).
           grep -qi "SHA-256 digest: 028d453ba97870a19be129b6836160fa69f025413ec358ee9a9ee5cc27368c9e" "$RUNNER_TEMP/certs.txt" \
             || { echo "::error::APK is not signed with the project release key"; exit 1; }
-          cp "$APK" "$RUNNER_TEMP/msp-staging-${APP_BUILD_NUMBER}.apk"
+          if [ -n "$VERSION_TAG" ]; then NAME="msp-${VERSION_TAG#v}.apk"; else NAME="msp-staging-${APP_BUILD_NUMBER}.apk"; fi
+          cp "$APK" "$RUNNER_TEMP/$NAME"
+          echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
           rm -f "$RUNNER_TEMP/release.keystore"
 
-      - name: Publish to the staging-latest pre-release
+      - name: Attach to the versioned release
+        if: env.VERSION_TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$VERSION_TAG" >/dev/null || { echo "::error::release $VERSION_TAG not found"; exit 1; }
+          gh release upload "$VERSION_TAG" "$RUNNER_TEMP/$APK_NAME" --clobber
+          echo "APK: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${VERSION_TAG}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish to the staging-latest pre-release
+        if: env.VERSION_TAG == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: staging-latest
         run: |
           NOTES="Internal staging build ${APP_BUILD_NUMBER} from \`${GITHUB_SHA}\` (API: ${EXPO_PUBLIC_API_BASE_URL}). Not published on any store. Install by enabling installs from unknown sources; uninstall builds signed with other keys first."
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
@@ -87,5 +116,5 @@ jobs:
           for asset in $(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name'); do
             gh release delete-asset "$RELEASE_TAG" "$asset" --yes
           done
-          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/msp-staging-${APP_BUILD_NUMBER}.apk" --clobber
+          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --clobber
           echo "APK: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${RELEASE_TAG}" >> "$GITHUB_STEP_SUMMARY"
