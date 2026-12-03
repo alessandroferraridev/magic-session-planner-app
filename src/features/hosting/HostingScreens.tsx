@@ -3,7 +3,13 @@ import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { createHostingApi, uuidV7, type AddressCandidate, type Session } from '@/api/hosting-api';
+import {
+  createHostingApi,
+  uuidV7,
+  type AddressCandidate,
+  type Session,
+  type SessionCard,
+} from '@/api/hosting-api';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button, type IconName } from '@/components/Button';
 import {
@@ -295,7 +301,8 @@ export function HostSessionScreen() {
       attemptKey.current = null;
       await queryClient.invalidateQueries({ queryKey: hostingKeys.mine });
       queryClient.setQueryData(hostingKeys.session(session.id), session);
-      router.replace(`/sessions/${session.id}`);
+      // Stack the new game above the tabs: back returns to the Host tab.
+      router.push(`/sessions/${session.id}`);
     },
     onError: (e) => {
       if (e instanceof Error && e.message === 'date') setError(t('hosting.host.invalidDate'));
@@ -316,7 +323,7 @@ export function HostSessionScreen() {
 
   if (venues.isPending || catalogue.isPending) {
     return (
-      <Screen testID="host-screen" back>
+      <Screen testID="host-screen">
         <Loading />
       </Screen>
     );
@@ -325,7 +332,7 @@ export function HostSessionScreen() {
   const openSeats = Math.max(0, capacity - (hostPlays ? 1 : 0));
 
   return (
-    <Screen testID="host-screen" back>
+    <Screen testID="host-screen">
       <Title>{t('hosting.host.title')}</Title>
 
       <SectionTitle icon="map-marker-outline">{t('hosting.host.sectionWhen')}</SectionTitle>
@@ -563,7 +570,7 @@ export function HostSessionScreen() {
   );
 }
 
-function formatWhen(session: Session, language: string) {
+export function formatWhen(session: Session | SessionCard, language: string) {
   const start = new Date(session.startsAt);
   const end = new Date(session.endsAt);
   try {
@@ -771,7 +778,7 @@ export function HostedSessionsScreen() {
     queryFn: () => authorized((token) => api.mySessions(token)),
   });
   return (
-    <Screen testID="hosted-screen" back>
+    <Screen testID="hosted-screen">
       <Title>{t('hosting.mine.title')}</Title>
       {mine.isPending ? <Loading /> : null}
       {mine.error ? <ErrorText message={hostingErrorMessage(mine.error, t)} /> : null}

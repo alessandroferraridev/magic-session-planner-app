@@ -15,6 +15,7 @@ import { CATALOGUE } from '../support/catalogue';
 import { fakeResponse } from '../support/fetch';
 
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
 jest.mock('expo-router', () => {
   const { Text: RNText } = jest.requireActual('react-native');
   return {
@@ -38,7 +39,7 @@ jest.mock('expo-router', () => {
       ),
     useRouter: () => ({
       replace: mockReplace,
-      push: jest.fn(),
+      push: mockPush,
       back: jest.fn(),
       canGoBack: () => true,
     }),
@@ -116,6 +117,7 @@ const clients: ReturnType<typeof createQueryClient>[] = [];
 beforeEach(() => {
   calls = [];
   mockReplace.mockReset();
+  mockPush.mockReset();
   let venues: unknown[] = [];
   let current = session();
   routes = {
@@ -257,7 +259,7 @@ describe('hosting flow', () => {
     expect(await screen.findByText('Something went wrong. Try again.')).toBeOnTheScreen();
     routes['POST /v1/sessions'] = () => ({ status: 201, body: session() });
     await user.press(screen.getByRole('button', { name: 'Create draft' }));
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/sessions/session-1'));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/sessions/session-1'));
 
     const creates = calls.filter((c) => c.key === 'POST /v1/sessions');
     expect(creates).toHaveLength(2);

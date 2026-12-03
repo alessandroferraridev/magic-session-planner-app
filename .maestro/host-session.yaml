@@ -39,13 +39,16 @@ tags:
           id: onboarding-submit
 - extendedWaitUntil:
     visible:
-      id: home-screen
+      id: discover-screen
     timeout: 30000
 
-# Save a venue: address lookup → choose the result → name and type.
-- scrollUntilVisible:
-    element:
+# Save a venue (Profile tab → My venues): address lookup → result → name and type.
+- tapOn:
+    id: tab-settings
+- extendedWaitUntil:
+    visible:
       id: venues-link
+    timeout: 30000
 - tapOn:
     id: venues-link
 - extendedWaitUntil:
@@ -89,17 +92,13 @@ tags:
     timeout: 30000
 - back
 
-# Host a four-player Commander table and play in it.
+# Host a four-player Commander table and play in it (Host tab).
 - extendedWaitUntil:
     visible:
-      id: home-screen
+      id: tab-host
     timeout: 30000
-- scrollUntilVisible:
-    element:
-      id: host-link
-    direction: UP
 - tapOn:
-    id: host-link
+    id: tab-host
 - extendedWaitUntil:
     visible:
       id: host-title

@@ -165,7 +165,7 @@ function renderWith(
 }
 
 describe('sign-in and onboarding flow', () => {
-  it('signs in with Google, completes onboarding and reaches home', async () => {
+  it('signs in with Google, completes onboarding and opens Discover', async () => {
     const { googleSignIn, view } = renderWith(<AuthGate />);
     await view;
     expect(
@@ -189,7 +189,7 @@ describe('sign-in and onboarding flow', () => {
 
     await user.type(screen.getByLabelText('Public display name'), 'ace');
     await user.press(submit);
-    expect(await screen.findByRole('header', { name: 'Welcome, Jace' })).toBeOnTheScreen();
+    expect(await screen.findByTestId('redirect')).toHaveTextContent('/discover');
     const patch = calls.find((c) => c.key === 'PATCH /v1/me');
     expect(patch).toMatchObject({
       body: { displayName: 'Jace', adultDeclaration: true, acceptPolicyVersion: '2026-12-02' },

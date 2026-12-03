@@ -1,0 +1,83 @@
+# Discovery journey on an e2e build against the E2E test API: refuse the
+# location permission and see the recovery, then allow it and find the game
+# published by the hosting flow at the emulator position (Milan), city only.
+# Screenshots named guide-* feed the user guide.
+appId: ${APP_ID}
+env:
+  APP_ID: com.alessandroferraridev.magicsessionplanner.staging
+name: Discover nearby games
+tags:
+  - signed-in
+  - discovery
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: deny
+- setLocation:
+    latitude: 45.4642
+    longitude: 9.19
+- extendedWaitUntil:
+    visible:
+      id: google-sign-in
+    timeout: 60000
+- tapOn:
+    id: google-sign-in
+- extendedWaitUntil:
+    visible:
+      id: discover-screen
+    timeout: 30000
+
+# Refused permission: explanation, settings shortcut and retry.
+- scrollUntilVisible:
+    element:
+      id: discover-use-location
+    timeout: 30000
+- tapOn:
+    id: discover-use-location
+- runFlow:
+    when:
+      visible: "(Don.t allow|Deny|DENY)"
+    commands:
+      - tapOn: "(Don.t allow|Deny|DENY)"
+- scrollUntilVisible:
+    element:
+      id: discover-location-denied
+    direction: UP
+    timeout: 30000
+- assertVisible:
+    id: discover-open-settings
+
+# Allowed permission (relaunch keeps the session): the hosted game appears.
+- launchApp:
+    permissions:
+      location: allow
+- setLocation:
+    latitude: 45.4642
+    longitude: 9.19
+- extendedWaitUntil:
+    visible:
+      id: discover-screen
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: discover-use-location
+    timeout: 30000
+- tapOn:
+    id: discover-use-location
+- scrollUntilVisible:
+    element:
+      id: discover-session-0
+    timeout: 45000
+- scrollUntilVisible:
+    element: "City: Milan"
+    timeout: 30000
+- takeScreenshot: guide-10-discover
+- tapOn:
+    id: discover-session-0
+- extendedWaitUntil:
+    visible:
+      id: session-screen
+    timeout: 30000
+- assertVisible: "Commander night"
+- assertNotVisible: "Address: .*"
