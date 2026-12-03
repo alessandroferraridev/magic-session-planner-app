@@ -14,6 +14,9 @@ export type SessionCard = Schemas['SessionCardDto'];
 export type SessionLocation = Schemas['SessionLocationDto'];
 export type CreateSession = Schemas['CreateSessionRequestDto'];
 export type UpdateSession = Schemas['UpdateSessionRequestDto'];
+export type DiscoverySearch = Schemas['DiscoverySearchRequestDto'];
+export type DiscoveryResult = Schemas['DiscoverySearchResponseDto'];
+export type DiscoveryCard = Schemas['DiscoveryCardDto'];
 
 // Compile-time checks that these routes exist in the generated contract.
 const ROUTES = {
@@ -27,6 +30,7 @@ const ROUTES = {
   cancel: '/v1/sessions/{id}/cancel',
   location: '/v1/sessions/{id}/location',
   mySessions: '/v1/me/sessions',
+  discovery: '/v1/discovery/search',
 } as const satisfies Record<string, keyof paths>;
 
 const withId = (route: string, id: string) => route.replace('{id}', encodeURIComponent(id));
@@ -142,6 +146,15 @@ export function createHostingApi(baseUrl: string | null) {
         await requestJson(baseUrl, withId(ROUTES.location, id), { accessToken: token }),
         'address',
       );
+    },
+    /** The position travels only in the POST body, never in the URL. */
+    async discover(token: string, input: DiscoverySearch) {
+      const body = await requestJson(baseUrl, ROUTES.discovery, {
+        method: 'POST',
+        accessToken: token,
+        body: input,
+      });
+      return object<DiscoveryResult>(body, 'sessions');
     },
     async mySessions(token: string, status: 'active' | 'history' = 'active') {
       const body = await requestJson(baseUrl, `${ROUTES.mySessions}?role=hosted&status=${status}`, {

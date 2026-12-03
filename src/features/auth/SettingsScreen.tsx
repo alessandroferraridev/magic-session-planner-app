@@ -4,7 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
-import { Card, IconTile, Notice, Screen, ScreenTitle, SectionTitle } from '@/components/ui';
+import {
+  Card,
+  IconTile,
+  ListRow,
+  Notice,
+  Screen,
+  ScreenTitle,
+  SectionTitle,
+} from '@/components/ui';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { useAuth, useAuthState } from '@/auth/AuthProvider';
 import { PROVIDER_LABELS, useAuthProviders, type AuthProviderId } from '@/auth/providers';
@@ -81,8 +89,16 @@ function SignedInSettings({ userId }: { userId: string }) {
   };
 
   return (
-    <Screen testID="settings-screen" back>
-      <ScreenTitle title={t('settingsScreen.title')} />
+    <Screen testID="settings-screen">
+      <ScreenTitle title={t('tabs.profile')} />
+      <ListRow
+        href="/venues"
+        testID="venues-link"
+        icon="map-marker-radius-outline"
+        title={t('hosting.links.venues')}
+        subtitle={t('home.venuesHint')}
+      />
+      <SectionTitle icon="cog-outline">{t('settingsScreen.title')}</SectionTitle>
       <Card>
         <LanguageSelector />
       </Card>
@@ -178,6 +194,14 @@ function SignedInSettings({ userId }: { userId: string }) {
         icon="logout-variant"
         label={t('settingsScreen.logoutAll')}
         onPress={() => void signOut(true)}
+      />
+      <ListRow
+        href="/status"
+        testID="server-status-link"
+        icon="lan-connect"
+        tone="neutral"
+        title={t('auth.serverStatus')}
+        subtitle={t('home.statusHint')}
       />
     </Screen>
   );

@@ -2,11 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Redirect } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Checkbox, TextField } from '@/components/FormControls';
 import { LanguageSelector } from '@/components/LanguageSelector';
-import { Card, ListRow, Notice, Screen, ScreenTitle, SectionTitle } from '@/components/ui';
+import { Card, ListRow, Notice, Screen, ScreenTitle } from '@/components/ui';
 import { useAuth, useAuthState } from '@/auth/AuthProvider';
 import { useAuthProviders } from '@/auth/providers';
 import { apiBaseUrl } from '@/config/env';
@@ -21,7 +22,8 @@ export function AuthGate() {
   if (state.status === 'loading') return <Centered testID="auth-loading" />;
   if (state.status === 'signed-out') return <SignInScreen />;
   if (!state.onboardingComplete) return <OnboardingScreen userId={state.userId} />;
-  return <HomeScreen userId={state.userId} />;
+  // Signed-in start: the Discover tab.
+  return <Redirect href="/discover" />;
 }
 
 function Centered({ testID }: { testID: string }) {
@@ -185,67 +187,6 @@ export function OnboardingScreen({ userId }: { userId: string }) {
         disabled={!adult || !policy || !me.data}
         busy={save.isPending}
         onPress={submit}
-      />
-    </Screen>
-  );
-}
-
-export function HomeScreen({ userId }: { userId: string }) {
-  const { t } = useTranslation();
-  const colors = useColors();
-  const { client, api } = useAuth();
-  const me = useQuery({
-    queryKey: meQueryKey(userId),
-    queryFn: () => client.authorized((token) => api.me(token)),
-  });
-  return (
-    <Screen testID="home-screen">
-      <Card tone="hero" style={styles.hero}>
-        <Text style={[typography.overline, { color: colors.onHeroMuted }]}>{t('app.title')}</Text>
-        <Text accessibilityRole="header" style={[typography.display, { color: colors.onHero }]}>
-          {t('home.title', { name: me.data?.displayName ?? '' })}
-        </Text>
-        <Text style={[typography.body, { color: colors.onHeroMuted }]}>{t('home.body')}</Text>
-      </Card>
-      <SectionTitle icon="cards-outline">{t('home.hosting')}</SectionTitle>
-      <ListRow
-        href="/host"
-        testID="host-link"
-        icon="plus-circle-outline"
-        tone="accent"
-        title={t('hosting.links.host')}
-        subtitle={t('home.hostHint')}
-      />
-      <ListRow
-        href="/hosted"
-        testID="hosted-link"
-        icon="calendar-star"
-        title={t('hosting.links.mine')}
-        subtitle={t('home.mineHint')}
-      />
-      <ListRow
-        href="/venues"
-        testID="venues-link"
-        icon="map-marker-radius-outline"
-        title={t('hosting.links.venues')}
-        subtitle={t('home.venuesHint')}
-      />
-      <SectionTitle icon="account-circle-outline">{t('home.account')}</SectionTitle>
-      <ListRow
-        href="/settings"
-        testID="settings-link"
-        icon="cog-outline"
-        tone="neutral"
-        title={t('home.settings')}
-        subtitle={t('home.settingsHint')}
-      />
-      <ListRow
-        href="/status"
-        testID="server-status-link"
-        icon="lan-connect"
-        tone="neutral"
-        title={t('auth.serverStatus')}
-        subtitle={t('home.statusHint')}
       />
     </Screen>
   );

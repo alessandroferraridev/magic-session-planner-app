@@ -210,6 +210,34 @@ const en = {
     settingsHint: 'Language, devices, sign out',
     statusHint: 'Check the connection to the server',
   },
+  tabs: {
+    discover: 'Discover',
+    games: 'My games',
+    host: 'Host',
+    profile: 'Profile',
+  },
+  discover: {
+    intro: 'Find in-person games in your city and nearby.',
+    near: 'Games in and around {{city}}, within {{radius}} km.',
+    radius: 'Search radius',
+    km: '{{value}} km',
+    explain:
+      'Tap the button to use your approximate position once. The app finds your city and shows games there and in nearby cities.',
+    privacy:
+      'Your position is not saved or shared. Games show only their city; the exact place is shared with approved players.',
+    useLocation: 'Find games near me',
+    refresh: 'Search again here',
+    retry: 'Try again',
+    denied:
+      'Location access is off for this app. Allow it in the system settings, then try again. Your games stay available in the other tabs.',
+    openSettings: 'Open settings',
+    unavailable: 'Your position could not be found. Check that location is on and try again.',
+    empty: 'No open games within {{radius}} km. Try a wider radius, or host one.',
+    results_one: '{{count}} game nearby',
+    results_other: '{{count}} games nearby',
+    host: 'Host: {{name}}',
+    more: 'Show more games',
+  },
   settingsScreen: {
     title: 'Settings',
     devices: 'Signed-in devices',
@@ -456,6 +484,36 @@ const it: Translation = {
     venuesHint: 'I luoghi dove organizzi',
     settingsHint: 'Lingua, dispositivi, uscita',
     statusHint: 'Controlla la connessione al server',
+  },
+  tabs: {
+    discover: 'Cerca',
+    games: 'Le mie partite',
+    host: 'Organizza',
+    profile: 'Profilo',
+  },
+  discover: {
+    intro: 'Trova partite dal vivo nella tua città e nei dintorni.',
+    near: 'Partite a {{city}} e dintorni, entro {{radius}} km.',
+    radius: 'Raggio di ricerca',
+    km: '{{value}} km',
+    explain:
+      "Tocca il pulsante per usare una volta la tua posizione approssimativa. L'app trova la tua città e mostra le partite lì e nelle città vicine.",
+    privacy:
+      'La tua posizione non viene salvata né condivisa. Le partite mostrano solo la città; il luogo esatto è condiviso con i giocatori approvati.',
+    useLocation: 'Trova partite vicino a me',
+    refresh: 'Cerca di nuovo qui',
+    retry: 'Riprova',
+    denied:
+      "L'accesso alla posizione è disattivato per questa app. Consentilo nelle impostazioni di sistema, poi riprova. Le tue partite restano disponibili nelle altre schede.",
+    openSettings: 'Apri impostazioni',
+    unavailable:
+      'Non è stato possibile trovare la tua posizione. Controlla che la localizzazione sia attiva e riprova.',
+    empty:
+      'Nessuna partita con posti liberi entro {{radius}} km. Prova un raggio più ampio o organizzane una.',
+    results_one: '{{count}} partita vicina',
+    results_other: '{{count}} partite vicine',
+    host: 'Organizza: {{name}}',
+    more: 'Mostra altre partite',
   },
   settingsScreen: {
     title: 'Impostazioni',

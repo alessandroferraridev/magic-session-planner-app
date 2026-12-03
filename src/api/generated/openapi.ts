@@ -363,6 +363,23 @@ export interface paths {
     patch: operations['updateVenue'];
     trace?: never;
   };
+  '/v1/discovery/search': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Published games in the city of the current position and in cities within the radius. Position only in the body; results are city-only, without venue, address, coordinates or distance. */
+    post: operations['searchDiscovery'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/formats': {
     parameters: {
       query?: never;
@@ -886,6 +903,109 @@ export interface components {
        */
       language: 'en' | 'it';
     };
+    DiscoverySearchRequestDto: {
+      /** @example 45.4642 */
+      latitude: number;
+      /** @example 9.19 */
+      longitude: number;
+      /** @default 25 */
+      radiusKm: number;
+      /**
+       * Format: date-time
+       * @description Default and minimum: now
+       */
+      startsAfter?: string;
+      /**
+       * Format: date-time
+       * @description Default startsAfter + 30 days; window at most 90 days
+       */
+      startsBefore?: string;
+      /** @default 1 */
+      minAvailableSeats: number;
+      /** @description Primary or base format codes (OR within the facet) */
+      formatCodes?: string[];
+      families?: string[];
+      modifierCodes?: string[];
+      mediums?: ('paper' | 'device-play')[];
+      playIntents?: ('learning' | 'casual' | 'tuned' | 'competitive')[];
+      /**
+       * @example [
+       *       "it"
+       *     ]
+       */
+      playLanguages?: string[];
+      /** @default 20 */
+      limit: number;
+      /** @default 0 */
+      offset: number;
+      /**
+       * @description Language of the resolved city name
+       * @default en
+       * @enum {string}
+       */
+      language: 'en' | 'it';
+    };
+    SessionCityDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @example IT */
+      countryCode: string;
+    };
+    FormatSummaryDto: {
+      formatCode: string;
+      profileCode: string;
+      formatRevision: string;
+      baseCode: string | null;
+      modifierCodes: string[];
+      families: string[];
+      /** @enum {string} */
+      medium: 'paper' | 'device-play';
+      /** @enum {string} */
+      playIntent: 'learning' | 'casual' | 'tuned' | 'competitive';
+      customLabel: string | null;
+      targetBracket: number | null;
+    };
+    SessionHostDto: {
+      /** Format: uuid */
+      id: string;
+      displayName: string | null;
+    };
+    DiscoveryCardDto: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      /** @enum {string} */
+      lifecycle: 'draft' | 'published' | 'cancelled' | 'completed';
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      /** @example Europe/Rome */
+      timezone: string;
+      city: components['schemas']['SessionCityDto'] | null;
+      capacity: number;
+      /** @description Approved players, including a playing host */
+      confirmedPlayers: number;
+      /** @description capacity − confirmedPlayers */
+      availableSeats: number;
+      hostParticipates: boolean;
+      format: components['schemas']['FormatSummaryDto'];
+      /** @enum {string} */
+      viewerRole: 'host' | 'participant' | 'requester' | 'visitor';
+      host: components['schemas']['SessionHostDto'];
+      /** @example it */
+      playLanguage: string;
+      version: number;
+    };
+    DiscoverySearchResponseDto: {
+      /** @description Canonical city resolved from the current position */
+      origin: components['schemas']['SessionCityDto'];
+      radiusKm: number;
+      sessions: components['schemas']['DiscoveryCardDto'][];
+      /** @description Offset of the next page, null on the last page */
+      nextOffset: number | null;
+    };
     LocalizedTextDto: {
       en: string;
       it: string;
@@ -1059,32 +1179,6 @@ export interface components {
       formatSelection: {
         [key: string]: unknown;
       };
-    };
-    SessionCityDto: {
-      /** Format: uuid */
-      id: string;
-      name: string;
-      /** @example IT */
-      countryCode: string;
-    };
-    FormatSummaryDto: {
-      formatCode: string;
-      profileCode: string;
-      formatRevision: string;
-      baseCode: string | null;
-      modifierCodes: string[];
-      families: string[];
-      /** @enum {string} */
-      medium: 'paper' | 'device-play';
-      /** @enum {string} */
-      playIntent: 'learning' | 'casual' | 'tuned' | 'competitive';
-      customLabel: string | null;
-      targetBracket: number | null;
-    };
-    SessionHostDto: {
-      /** Format: uuid */
-      id: string;
-      displayName: string | null;
     };
     SessionVenueDto: {
       /** Format: uuid */
@@ -2137,6 +2231,73 @@ export interface operations {
       };
       /** @description Stale revision */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  searchDiscovery: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DiscoverySearchRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DiscoverySearchResponseDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description CITY_UNRESOLVED: no city for this position; retry later */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description GEOCODING_UNAVAILABLE */
+      503: {
         headers: {
           [name: string]: unknown;
         };

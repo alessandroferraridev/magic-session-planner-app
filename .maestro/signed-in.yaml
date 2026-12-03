@@ -48,17 +48,14 @@ tags:
 
 - extendedWaitUntil:
     visible:
-      id: home-screen
+      id: discover-screen
     timeout: 30000
 - assertVisible: "Welcome, Jace"
-- takeScreenshot: guide-03-home
+- takeScreenshot: guide-03-discover
 
 # Settings: sign-in methods and this device's session.
-- scrollUntilVisible:
-    element:
-      id: settings-link
 - tapOn:
-    id: settings-link
+    id: tab-settings
 - extendedWaitUntil:
     visible:
       id: settings-screen
@@ -88,6 +85,6 @@ tags:
     id: google-sign-in
 - extendedWaitUntil:
     visible:
-      id: home-screen
+      id: discover-screen
     timeout: 30000
 - assertVisible: "Welcome, Jace"

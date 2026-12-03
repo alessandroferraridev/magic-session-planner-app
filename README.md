@@ -19,7 +19,7 @@ Start with the [shared development plan](../magic-session-planner-docs/README.md
 | Tests | Jest + jest-expo + React Native Testing Library 14 (unit and integration), Maestro installed-app smoke flow |
 | CI | GitHub Actions: standard Linux jobs, Android emulator E2E on Linux, iOS simulator E2E on macOS |
 
-Authentication, discovery and session features arrive in later roadmap steps.
+Later sections describe sign-in (step 2), hosting (step 3), tab navigation and discovery (step 4).
 
 ## Prerequisites
 
@@ -84,6 +84,13 @@ npm run ios             # expo run:ios (macOS only)
 - **Icons**: `@expo/vector-icons` (Material Community Icons, with `expo-font` and `expo-asset`); icons are decorative and never the only carrier of meaning.
 - Press feedback uses `Pressable` styles (no animation library), so no extra native module or worklet setup is needed.
 
+## Navigation and discovery (roadmap step 4)
+
+- **Tabs** (`src/app/(tabs)`): Discover (`/discover`, the signed-in start screen), My games (`/hosted`), Host (`/host`) and Profile (`/settings`: My venues, language, sign-in methods, devices, sign out, server status). The tab group keeps the existing URLs. Venues, game detail and server status stay in the root stack above the tabs with a back action. Signed-out or unfinished profiles are sent back to `/` (sign-in or onboarding).
+- **Discover** (`src/features/discovery`): the position is requested only when the player taps "Find games near me", with an explanation first; `expo-location` asks for foreground, approximate location (Android declares only `ACCESS_COARSE_LOCATION`; fine and background location are blocked; iOS has only the when-in-use text). One fix (15 s timeout) is sent in the body of `POST /v1/discovery/search` and kept in memory for paging; it is never stored. A refused permission shows the recovery (open the system settings, try again); a missing fix asks to retry; other tabs keep working.
+- **Results**: radius 10/25/50/100 km, city-only cards (format and bracket, date and time in the game timezone, city, host, seats) sorted by the API, "Show more games" for the next page, an explicit "Search again here" (no polling), and an empty state that suggests hosting. A card opens the game detail, where visitors see the city only.
+- **Tests**: unit tests for the location module (permission, timeout); integration tests for the explicit request, body-only position, radius, pages, refused permission with settings and retry, missing fix, empty state in Italian and API errors.
+
 ## Hosting a game (roadmap step 3)
 
 - **Venues** (`/venues`): address lookup through the API (`POST /v1/locations/search`, body only), pick a result, name it and choose public place or private home. The exact address stays owner-only; others see the city.
@@ -91,7 +98,7 @@ npm run ios             # expo run:ios (macOS only)
 - **Format picker** (`src/features/hosting/format-setup.ts`): searches the catalogue from `GET /v1/formats` and asks only what the chosen profile needs (bracket, deck supply and proxies, packs per player, devices, required text such as cube name or rules source). It derives the game plan (single game, pods, duel rotation, team match) from the profile layout and the number of players and builds the typed `formatSelection`; the API remains authoritative. Profiles that need a base format or modifiers are not offered yet (10 of 62); every offered profile was checked against the API validator for 1-8 players.
 - **Creation** sends a UUIDv7 `Idempotency-Key` kept for retries of the same input, so a lost response never creates a second draft.
 - **Game detail** (`/sessions/[id]`): status, open seats (capacity − confirmed players), schedule in the venue timezone, city, format and bracket, tables; for the host: "I will (not) play" (`PATCH` with `expectedVersion`; a conflict reloads), publish, show the exact address (`GET …/location`), cancel. Visitors see the city only.
-- **My hosted games** (`/hosted`), reachable from home with "Host a game" and "My venues".
+- **My hosted games** (`/hosted`, tab "My games"); "Host a game" is the Host tab and "My venues" is in the Profile tab.
 - **Tests**: unit tests for the format setup (plans, selections, search), the hosting client and helpers; integration tests for venue creation, draft creation (stable key on retry), host seat toggle, publication, address, cancellation, conflicts and lists. Hosting code has a 90% branch gate.
 
 ## Internal Android distribution (APK)
@@ -113,8 +120,9 @@ The keystore and its password are held by the maintainer outside the repositorie
 Flows run against the real API and database, not mocks:
 
 - `.maestro/api-status.yaml` (tag `smoke`): signed-out start, real readiness result, explicit re-check, language switch.
-- `.maestro/signed-in.yaml` (tag `signed-in`): first sign-in → onboarding → home → settings (methods, this device) → sign out → returning sign-in resolves the same profile. It needs an **E2E build** (`APP_E2E_AUTH=true`, staging only; `app.config.ts` refuses it for production) and the API **E2E server** (`npm run e2e:server` in the API repository): the build replaces only the Google account picker with `src/auth/e2e-google-sign-in.ts`, which asks that server for an ID token bound to the transaction nonce; transaction, exchange, sessions and profile calls are the real ones. E2E builds are never distributed. Real Google consent stays a manual check on the staging APK.
+- `.maestro/signed-in.yaml` (tag `signed-in`): first sign-in → onboarding → Discover tab → Profile tab (methods, this device) → sign out → returning sign-in resolves the same profile. It needs an **E2E build** (`APP_E2E_AUTH=true`, staging only; `app.config.ts` refuses it for production) and the API **E2E server** (`npm run e2e:server` in the API repository): the build replaces only the Google account picker with `src/auth/e2e-google-sign-in.ts`, which asks that server for an ID token bound to the transaction nonce; transaction, exchange, sessions and profile calls are the real ones. E2E builds are never distributed. Real Google consent stays a manual check on the staging APK.
 - `.maestro/host-session.yaml` (tags `signed-in`, `hosting`): saves a venue through the E2E server's fixture geocoder, creates a four-player Commander draft where the host plays (3 open seats), frees and retakes the host seat (4, then 3), publishes it and reads the exact address. `.maestro/config.yaml` fixes the order (all flows share the E2E server's test account, so onboarding runs first); the hosting flow also completes onboarding itself when run alone.
+- `.maestro/discover.yaml` (tags `signed-in`, `discovery`): refuses the location permission (recovery card and settings shortcut), then allows it with the emulator at Milan and finds the game published by the hosting flow, city only, and opens its detail without the address.
 - Screenshots named `guide-*` are published by the Android CI job as the `guide-screenshots` artifact (30 days) and used for the user guide in the docs repository.
 
 Android (Linux, macOS or Windows):

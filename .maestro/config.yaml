@@ -6,3 +6,4 @@ executionOrder:
     - Signed-out start and API status against the real database
     - Sign in, onboarding, home, settings and sign out
     - Host a game at a saved venue
+    - Discover nearby games

@@ -55,7 +55,18 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       buildNumber: String(buildNumber),
       usesAppleSignIn: appleSignIn,
     },
-    android: { ...config.android, package: id, versionCode: buildNumber },
+    android: {
+      ...config.android,
+      package: id,
+      versionCode: buildNumber,
+      // Discovery needs only the city: approximate location, never precise or
+      // background location (architecture.md "Geographic search").
+      permissions: ['ACCESS_COARSE_LOCATION'],
+      blockedPermissions: [
+        'android.permission.ACCESS_FINE_LOCATION',
+        'android.permission.ACCESS_BACKGROUND_LOCATION',
+      ],
+    },
     plugins: [
       ...(config.plugins ?? []),
       [
@@ -63,6 +74,18 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         {
           // Local and emulator test APIs use plain HTTP; production never does.
           android: { usesCleartextTraffic: !production },
+        },
+      ],
+      [
+        'expo-location',
+        {
+          locationWhenInUsePermission:
+            'Magic Session Planner uses your approximate position once, when you search, to find games in your city and nearby. It is not stored.',
+          locationAlwaysPermission: false,
+          locationAlwaysAndWhenInUsePermission: false,
+          isIosBackgroundLocationEnabled: false,
+          isAndroidBackgroundLocationEnabled: false,
+          isAndroidForegroundServiceEnabled: false,
         },
       ],
       './plugins/with-release-signing.js',
