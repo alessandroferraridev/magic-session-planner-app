@@ -1,0 +1,207 @@
+name: E2E iOS
+
+# iOS simulator smoke against the real API. Runs on the standard macOS
+# runner (free for public repositories). macOS runners have no Docker, so
+# PostgreSQL/PostGIS come from Homebrew. Per the testing strategy it runs
+# for native-configuration changes, on dev, and on demand.
+# The iOS build takes about an hour on the free Intel macOS runners, so it
+# does not run on pull requests (Android E2E is the required device check).
+# It runs on dev when native configuration or dependencies change, and on
+# demand: gh workflow run e2e-ios.yml --ref <branch> -f api_ref=dev
+on:
+  push:
+    branches: [dev]
+    paths:
+      - app.json
+      - app.config.ts
+      - package.json
+      - package-lock.json
+      - modules/**
+      - plugins/**
+      - .github/workflows/e2e-ios.yml
+  workflow_dispatch:
+    inputs:
+      api_ref:
+        description: API repository ref to test against
+        default: dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  API_REF: ${{ inputs.api_ref || 'dev' }}
+
+jobs:
+  ios:
+    name: iOS E2E smoke
+    # Intel image: arm64 macOS runners were repeatedly not acquired
+    # (capacity); both are free for public repositories.
+    runs-on: macos-26-intel
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: alessandroferraridev/magic-session-planner-api
+          ref: ${{ env.API_REF }}
+          path: .api
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            .api/package-lock.json
+
+      - name: Start PostgreSQL with PostGIS
+        run: |
+          brew install postgis
+          brew deps --direct postgis
+          PG_FORMULA=$(brew deps --direct postgis | grep -oE 'postgresql@[0-9]+' | sort -V | tail -1)
+          PG_FORMULA=${PG_FORMULA:-postgresql@18}
+          brew install "$PG_FORMULA"
+          echo "Using $PG_FORMULA"
+          brew services start "$PG_FORMULA"
+          PG_BIN="$(brew --prefix "$PG_FORMULA")/bin"
+          for i in $(seq 1 30); do "$PG_BIN/pg_isready" -h localhost && break; sleep 1; done
+          "$PG_BIN/createdb" -h localhost msp_e2e
+          echo "DATABASE_URL=postgres://$(whoami)@localhost:5432/msp_e2e" >> "$GITHUB_ENV"
+
+      - name: Start test API
+        working-directory: .api
+        env:
+          APP_ENV: test
+          LOG_LEVEL: warn
+        run: |
+          npm ci
+          npm run build
+          npm run migration:run
+          # Real API + controlled issuer keys and the test-only token route.
+          nohup npm run e2e:server > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:3000/health/ready && break
+            sleep 1
+          done
+          curl -fsS http://localhost:3000/health/ready
+          {
+            echo "### Revisions"
+            echo "- App: \`$GITHUB_SHA\`"
+            echo "- API: \`$(git rev-parse HEAD)\` ($API_REF)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Expo SDK 58 Swift packages need Swift 6.2+ and fail on Xcode 26.3; the image's
+      # default Xcode can be older. Pick the newest installed Xcode 26.
+      - name: Select Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          test -n "$XCODE" || { echo "No Xcode 26 on this runner"; ls -d /Applications/Xcode*.app; exit 1; }
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+          swift --version
+
+      - name: Build simulator app (Release, ad-hoc signed)
+        env:
+          APP_VARIANT: staging
+          # E2E-only build: Google sign-in is answered by the E2E test API.
+          APP_E2E_AUTH: "true"
+          EXPO_PUBLIC_API_BASE_URL: http://localhost:3000
+        run: |
+          set -o pipefail
+          npm ci
+          npx expo prebuild --platform ios
+          WORKSPACE=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          LOG="$RUNNER_TEMP/xcodebuild.log"
+          # Unsigned build: signing settings on the command line would also
+          # apply to the Pods targets and break Expo's xcframework scripts.
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" \
+            -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO > "$LOG" 2>&1 || {
+              grep -nE "error:|fatal error|BUILD FAILED" -B3 -A8 "$LOG" | head -150
+              tail -60 "$LOG"
+              exit 1
+            }
+          tail -5 "$LOG"
+          APP_PATH=$(find build/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
+          test -d "$APP_PATH"
+          # Ad-hoc signature with an application identifier: the simulator
+          # keychain (expo-secure-store) rejects apps without one.
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")
+          cat > "$RUNNER_TEMP/e2e.entitlements" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>application-identifier</key><string>$BUNDLE_ID</string>
+            <key>keychain-access-groups</key><array><string>$BUNDLE_ID</string></array>
+          </dict></plist>
+          PLIST
+          echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
+          echo "BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
+          echo "XCODEBUILD_LOG=$LOG" >> "$GITHUB_ENV"
+
+      - name: Boot simulator and install
+        run: |
+          UDID=$(xcrun simctl list devices available -j | node -e '
+            const d = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
+            const all = Object.entries(d).filter(([r]) => r.includes("iOS")).flatMap(([, v]) => v);
+            const phone = all.reverse().find((x) => x.name.startsWith("iPhone"));
+            process.stdout.write(phone.udid);')
+          test -d "$APP_PATH" || { echo "No simulator app was built"; exit 1; }
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          # Ad-hoc signing like Xcode: nested frameworks first, then the app.
+          # A deep signature that stamps app entitlements on every framework
+          # is refused at launch ("spawn failed, error=162: Codesigning issue").
+          sign_app() {
+            find "$APP_PATH" -depth \( -name '*.framework' -o -name '*.dylib' -o -name '*.appex' \) -print0 |
+              while IFS= read -r -d '' item; do codesign --force --sign - --timestamp=none "$item"; done
+            if [ "$1" = entitlements ]; then
+              codesign --force --sign - --timestamp=none --generate-entitlement-der \
+                --entitlements "$RUNNER_TEMP/e2e.entitlements" "$APP_PATH"
+            else
+              codesign --force --sign - --timestamp=none "$APP_PATH"
+            fi
+            codesign --verify --deep --strict "$APP_PATH"
+            codesign -d --entitlements - "$APP_PATH" 2>&1 | head -10
+          }
+          # Install and prove the app process starts before handing over to Maestro.
+          try_launch() {
+            xcrun simctl install "$UDID" "$APP_PATH" &&
+              xcrun simctl launch "$UDID" "$BUNDLE_ID" &&
+              sleep 5 &&
+              xcrun simctl terminate "$UDID" "$BUNDLE_ID"
+          }
+          sign_app entitlements
+          if ! try_launch; then
+            echo "::warning::App did not start with entitlements; retrying with a plain ad-hoc signature"
+            xcrun simctl uninstall "$UDID" "$BUNDLE_ID" || true
+            sign_app plain
+            try_launch
+          fi
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run Maestro
+        env:
+          # The XCTest driver starts slowly on the Intel runners (default 120 s).
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+        run: npm run test:e2e:ios -- --format junit --output "$RUNNER_TEMP/maestro-report.xml" --debug-output "$RUNNER_TEMP/maestro" --test-output-dir "$RUNNER_TEMP/maestro/artifacts"
+
+      - name: Upload diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-ios-diagnostics
+          path: |
+            ${{ runner.temp }}/maestro
+            ${{ runner.temp }}/maestro-report.xml
+            ${{ runner.temp }}/api.log
+          retention-days: 3

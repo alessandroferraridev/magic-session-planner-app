@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to the Magic Session Planner app. Versions follow [Semantic Versioning](https://semver.org/) and are tagged `vX.Y.Z` on `main` (see the [Git workflow](https://github.com/alessandroferraridev/magic-session-planner-docs/blob/main/git-workflow.md)). The app version is `version` in `app.json`; the Android `versionCode` / iOS build number is the CI build number. App and API versions are independent.
+
+## [0.1.0] - 2026-12-03
+
+First milestone release, covering roadmap steps 1-4. Distributed as the internal staging APK, against the staging API.
+
+Requires API `v0.1.0` or later (`/v1`).
+
+### Added
+
+- Expo app with an API readiness screen, English and Italian, test suites, and API client types generated from the API's OpenAPI export (#5, #6).
+- Signed APK distribution; sign-in provider wiring with Apple prepared and disabled (#7).
+- Google sign-in on Android, onboarding, session management, and linking and unlinking of providers (#8, #9).
+- Signed-in device E2E journeys with Maestro, which also produce the user-guide screenshots (#10).
+- Hosting: venues with address lookup, a progressive format picker, drafts, publication, the host seat and city-only privacy (#12).
+- Design system: tokens, UI primitives and icons (#13).
+- Bottom tabs (Discover, My games, Host, Profile) and the Discover screen, which finds nearby games from one approximate position, with permission recovery, radius, paging and city-only cards (#14).
+- UI/UX standards pass: four type sizes and two weights, the 4/8 grid, fixed bottom actions, native date and time pickers, a status timeline, the "Your game is live" state and the player's next games on Discover (#15).
+- Discover filters: type of game, start window, level and language of play (#16).
+
+### Fixed
+
+- iOS E2E keychain in simulator builds, and resilient session restore (#11).

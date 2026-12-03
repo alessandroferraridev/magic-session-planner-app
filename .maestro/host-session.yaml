@@ -1,0 +1,189 @@
+# Hosting journey on an e2e build against the E2E test API: save a venue
+# through the fixture geocoder, create a four-player Commander draft where the
+# host plays, check the seats, publish and read the protected address.
+# Screenshots named guide-* feed the user guide.
+appId: ${APP_ID}
+env:
+  APP_ID: com.alessandroferraridev.magicsessionplanner.staging
+name: Host a game at a saved venue
+tags:
+  - signed-in
+  - hosting
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: google-sign-in
+    timeout: 60000
+- tapOn:
+    id: google-sign-in
+- extendedWaitUntil:
+    visible: "(Welcome, .*|Complete your profile)"
+    timeout: 30000
+# Works on its own too: complete onboarding when this account is new.
+- runFlow:
+    when:
+      visible:
+        id: onboarding-screen
+    commands:
+      - tapOn:
+          id: display-name
+      - inputText: "Jace"
+      - hideKeyboard
+      - tapOn:
+          id: adult-declaration
+      - tapOn:
+          id: policy-acceptance
+      - tapOn:
+          id: onboarding-submit
+- extendedWaitUntil:
+    visible:
+      id: discover-screen
+    timeout: 30000
+
+# Save a venue (Profile tab → My venues): address lookup → result → name and type.
+- tapOn:
+    id: tab-settings
+- extendedWaitUntil:
+    visible:
+      id: venues-link
+    timeout: 30000
+- tapOn:
+    id: venues-link
+- extendedWaitUntil:
+    visible:
+      id: venues-screen
+    timeout: 30000
+- tapOn:
+    id: venue-address
+- inputText: "Via Roma 1"
+- hideKeyboard
+- tapOn:
+    id: venue-search
+# Results appear below the search card; scroll while the lookup completes.
+- scrollUntilVisible:
+    element:
+      id: venue-result-0
+    timeout: 30000
+- tapOn:
+    id: venue-result-0
+- scrollUntilVisible:
+    element:
+      id: venue-name
+- tapOn:
+    id: venue-name
+- inputText: "Corner Game Store"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: venue-category-public_space
+- tapOn:
+    id: venue-category-public_space
+- takeScreenshot: guide-06-venue
+- scrollUntilVisible:
+    element:
+      id: venue-save
+- tapOn:
+    id: venue-save
+- scrollUntilVisible:
+    element: "City: Milan.*"
+    direction: UP
+    timeout: 30000
+- back
+
+# Host a four-player Commander table and play in it (Host tab).
+- extendedWaitUntil:
+    visible:
+      id: tab-host
+    timeout: 30000
+- tapOn:
+    id: tab-host
+- extendedWaitUntil:
+    visible:
+      id: host-title
+    timeout: 30000
+- tapOn:
+    id: host-title
+- inputText: "Commander night"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: format-search
+- tapOn:
+    id: format-search
+- inputText: "commander"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: format-option-commander-multiplayer
+- tapOn:
+    id: format-option-commander-multiplayer
+- scrollUntilVisible:
+    element:
+      id: format-selected
+    direction: UP
+    timeout: 20000
+- takeScreenshot: guide-07-host-format
+- scrollUntilVisible:
+    element:
+      id: host-create
+- assertVisible: "Open seats after creation: 3"
+- tapOn:
+    id: host-create
+
+# Draft detail: three seats open because the host plays.
+- extendedWaitUntil:
+    visible:
+      id: session-screen
+    timeout: 30000
+- assertVisible: "3 of 4 seats open"
+- assertVisible:
+    id: session-lifecycle
+    text: "Draft"
+- takeScreenshot: guide-08-draft
+# Host stops playing: the seat is freed (4 open), then taken back (3 open).
+- scrollUntilVisible:
+    element:
+      id: session-toggle-play
+- tapOn:
+    id: session-toggle-play
+- scrollUntilVisible:
+    element: "4 of 4 seats open"
+    direction: UP
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: session-toggle-play
+- tapOn:
+    id: session-toggle-play
+- scrollUntilVisible:
+    element: "3 of 4 seats open"
+    direction: UP
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: session-toggle-play
+- scrollUntilVisible:
+    element:
+      id: session-publish
+- tapOn:
+    id: session-publish
+# Success moment, then the timeline moves to Published.
+- scrollUntilVisible:
+    element: "Your game is live"
+    direction: UP
+    centerElement: true
+    timeout: 30000
+- assertVisible:
+    id: session-lifecycle
+    text: "Published"
+- scrollUntilVisible:
+    element:
+      id: session-show-address
+- tapOn:
+    id: session-show-address
+- scrollUntilVisible:
+    element: "Address: .*Milan.*"
+    timeout: 30000
+- takeScreenshot: guide-09-published

@@ -1,0 +1,90 @@
+# Signed-in journey on an e2e build (APP_E2E_AUTH=true) against the E2E test
+# API (controlled issuer). Only the Google account picker is replaced; the
+# transaction, exchange, sessions and profile calls are the real ones.
+# Screenshots named guide-* feed the user guide.
+appId: ${APP_ID}
+env:
+  APP_ID: com.alessandroferraridev.magicsessionplanner.staging
+name: Sign in, onboarding, home, settings and sign out
+tags:
+  - signed-in
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: google-sign-in
+    timeout: 60000
+- takeScreenshot: guide-01-sign-in
+- tapOn:
+    id: google-sign-in
+
+# First sign-in creates the account and asks for the public profile.
+- extendedWaitUntil:
+    visible:
+      id: onboarding-screen
+    timeout: 30000
+- assertVisible: "Complete your profile"
+- tapOn:
+    id: display-name
+- inputText: "Jace"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: adult-declaration
+- tapOn:
+    id: adult-declaration
+- scrollUntilVisible:
+    element:
+      id: policy-acceptance
+- tapOn:
+    id: policy-acceptance
+- takeScreenshot: guide-02-onboarding
+- scrollUntilVisible:
+    element:
+      id: onboarding-submit
+- tapOn:
+    id: onboarding-submit
+
+- extendedWaitUntil:
+    visible:
+      id: discover-screen
+    timeout: 30000
+- assertVisible: "Welcome, Jace"
+- takeScreenshot: guide-03-discover
+
+# Settings: sign-in methods and this device's session.
+- tapOn:
+    id: tab-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: linked-providers
+- scrollUntilVisible:
+    element:
+      id: only-method
+- takeScreenshot: guide-04-settings
+- scrollUntilVisible:
+    element: ".*This device.*"
+- scrollUntilVisible:
+    element:
+      id: logout
+- takeScreenshot: guide-05-settings-devices
+- tapOn:
+    id: logout
+
+# Signing out returns to sign-in; signing in again resolves the same profile.
+- extendedWaitUntil:
+    visible:
+      id: google-sign-in
+    timeout: 30000
+- tapOn:
+    id: google-sign-in
+- extendedWaitUntil:
+    visible:
+      id: discover-screen
+    timeout: 30000
+- assertVisible: "Welcome, Jace"

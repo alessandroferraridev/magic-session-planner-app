@@ -1,0 +1,72 @@
+# Installed-app smoke flow against the real test API and database.
+# The build must embed EXPO_PUBLIC_API_BASE_URL pointing at that API.
+appId: ${APP_ID}
+env:
+  APP_ID: com.alessandroferraridev.magicsessionplanner.staging
+name: Signed-out start and API status against the real database
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+# Signed out on a fresh install: the sign-in screen offers Google only.
+- extendedWaitUntil:
+    visible:
+      id: google-sign-in
+    timeout: 60000
+- assertVisible: "Continue with Google|Continua con Google"
+- assertNotVisible: ".*Apple.*"
+# Server status is reachable without signing in.
+- scrollUntilVisible:
+    element:
+      id: server-status-link
+- tapOn:
+    id: server-status-link
+- extendedWaitUntil:
+    visible:
+      id: readiness-summary
+    timeout: 60000
+- assertVisible:
+    id: database-status
+- assertVisible: "Everything is working|Tutto funziona"
+- assertNotVisible:
+    id: status-error
+# Sign-in methods come from GET /v1/auth/providers; Apple stays hidden.
+- scrollUntilVisible:
+    element:
+      id: sign-in-methods
+- assertVisible: ".*Google.*"
+- assertNotVisible: ".*Apple.*"
+
+# Explicit re-check issues a new request and returns to the same state.
+- scrollUntilVisible:
+    element:
+      id: retry-button
+- tapOn:
+    id: retry-button
+- extendedWaitUntil:
+    visible:
+      id: readiness-summary
+    timeout: 30000
+
+# Language switch applies immediately without another request.
+- scrollUntilVisible:
+    element:
+      id: language-it
+- tapOn:
+    id: language-it
+- scrollUntilVisible:
+    element: "Tutto funziona"
+    direction: UP
+- scrollUntilVisible:
+    element: "Connessione al server"
+    direction: UP
+- scrollUntilVisible:
+    element:
+      id: language-en
+- tapOn:
+    id: language-en
+- scrollUntilVisible:
+    element: "Everything is working"
+    direction: UP
+- takeScreenshot: api-status-connected
