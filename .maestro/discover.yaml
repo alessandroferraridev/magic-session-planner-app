@@ -45,8 +45,10 @@ tags:
       id: discover-location-denied
     direction: UP
     timeout: 30000
-- assertVisible:
-    id: discover-open-settings
+- scrollUntilVisible:
+    element:
+      id: discover-open-settings
+    timeout: 30000
 
 # Allowed permission (relaunch keeps the session): the hosted game appears.
 - launchApp:
