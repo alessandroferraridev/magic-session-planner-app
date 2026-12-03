@@ -4,17 +4,21 @@ name: E2E iOS
 # runner (free for public repositories). macOS runners have no Docker, so
 # PostgreSQL/PostGIS come from Homebrew. Per the testing strategy it runs
 # for native-configuration changes, on dev, and on demand.
+# The iOS build takes about an hour on the free Intel macOS runners, so it
+# does not run on pull requests (Android E2E is the required device check).
+# It runs on dev when native configuration or dependencies change, and on
+# demand: gh workflow run e2e-ios.yml --ref <branch> -f api_ref=dev
 on:
-  pull_request:
+  push:
+    branches: [dev]
     paths:
       - app.json
       - app.config.ts
       - package.json
       - package-lock.json
-      - .maestro/**
+      - modules/**
+      - plugins/**
       - .github/workflows/e2e-ios.yml
-  push:
-    branches: [dev]
   workflow_dispatch:
     inputs:
       api_ref:

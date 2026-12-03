@@ -133,7 +133,7 @@ iOS (macOS only):
 | CI / `Lint, typecheck, bundle` | ubuntu-latest | `expo install --check`, Prettier, ESLint, `tsc`, Android+iOS bundle export |
 | CI / `Unit tests`, `Integration tests`, `Coverage gates` | ubuntu-latest | Jest suites |
 | E2E Android / `Android E2E smoke` | ubuntu-latest (KVM emulator, API level 34) | Checks out the API (`dev` by default), runs it with PostGIS 18, fails if the committed generated client differs from that API's OpenAPI export, builds a release APK, runs Maestro; records app and API revisions in the job summary |
-| E2E iOS / `iOS E2E smoke` | macos-latest | Same with Homebrew PostGIS and the iOS simulator; runs for native-configuration changes, on `dev` and on demand (`workflow_dispatch`) |
+| E2E iOS / `iOS E2E smoke` | macos-26-intel (Xcode 26) | Same with Homebrew PostGIS and the iOS simulator. About an hour, so it does not run on pull requests and is not required: it runs on `dev` when native configuration or dependencies change (`app.json`, `app.config.ts`, `package*.json`, `modules/`, `plugins/`) and on demand (`gh workflow run e2e-ios.yml --ref <branch> -f api_ref=dev`) |
 
 Only standard runners and included artifact storage are used (diagnostics kept 3 days, only on failure).
 
