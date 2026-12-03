@@ -2,6 +2,12 @@
 
 All notable changes to the Magic Session Planner app. Versions follow [Semantic Versioning](https://semver.org/) and are tagged `vX.Y.Z` on `main` (see the [Git workflow](https://github.com/alessandroferraridev/magic-session-planner-docs/blob/main/git-workflow.md)). The app version is `version` in `app.json`; the Android `versionCode` / iOS build number is the CI build number. App and API versions are independent.
 
+## [Unreleased]
+
+### Changed
+
+- Versioned GitHub Releases now carry their signed APK (`msp-X.Y.Z.apk`), built from the tagged commit; manual runs can attach it to an existing release.
+
 ## [0.1.0] - 2026-12-03
 
 First milestone release, covering roadmap steps 1-4. Distributed as the internal staging APK, against the staging API.
