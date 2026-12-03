@@ -69,7 +69,9 @@ tags:
     element:
       id: discover-session-0
     timeout: 45000
-- assertVisible: "City: Milan"
+- scrollUntilVisible:
+    element: "City: Milan"
+    timeout: 30000
 - takeScreenshot: guide-10-discover
 - tapOn:
     id: discover-session-0
