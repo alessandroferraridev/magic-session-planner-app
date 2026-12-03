@@ -43,6 +43,9 @@ tags:
     timeout: 30000
 
 # Save a venue: address lookup → choose the result → name and type.
+- scrollUntilVisible:
+    element:
+      id: venues-link
 - tapOn:
     id: venues-link
 - extendedWaitUntil:
@@ -55,12 +58,16 @@ tags:
 - hideKeyboard
 - tapOn:
     id: venue-search
-- extendedWaitUntil:
-    visible:
+# Results appear below the search card; scroll while the lookup completes.
+- scrollUntilVisible:
+    element:
       id: venue-result-0
     timeout: 30000
 - tapOn:
     id: venue-result-0
+- scrollUntilVisible:
+    element:
+      id: venue-name
 - tapOn:
     id: venue-name
 - inputText: "Corner Game Store"
@@ -87,6 +94,10 @@ tags:
     visible:
       id: home-screen
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: host-link
+    direction: UP
 - tapOn:
     id: host-link
 - extendedWaitUntil:

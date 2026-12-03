@@ -1,16 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'expo-router';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Checkbox, TextField } from '@/components/FormControls';
 import { LanguageSelector } from '@/components/LanguageSelector';
+import { Card, ListRow, Notice, Screen, ScreenTitle, SectionTitle } from '@/components/ui';
 import { useAuth, useAuthState } from '@/auth/AuthProvider';
 import { useAuthProviders } from '@/auth/providers';
 import { apiBaseUrl } from '@/config/env';
-import { spacing, typography, useColors } from '@/theme/tokens';
+import { radius, spacing, typography, useColors } from '@/theme/tokens';
 import { localNameError, onboardingErrorMessage, signInErrorMessage } from './auth-errors';
 
 export const meQueryKey = (userId: string) => ['me', userId] as const;
@@ -30,21 +30,6 @@ function Centered({ testID }: { testID: string }) {
     <View testID={testID} style={[styles.centered, { backgroundColor: colors.background }]}>
       <ActivityIndicator color={colors.primary} />
     </View>
-  );
-}
-
-function Screen({ children, testID }: { children: React.ReactNode; testID: string }) {
-  const colors = useColors();
-  return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
-      <ScrollView
-        testID={testID}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
-        {children}
-      </ScrollView>
-    </SafeAreaView>
   );
 }
 
@@ -72,12 +57,20 @@ export function SignInScreen() {
 
   return (
     <Screen testID="sign-in-screen">
-      <Text style={[styles.caption, { color: colors.textMuted }]}>{t('app.title')}</Text>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-        {t('auth.signInTitle')}
-      </Text>
-      <Text style={[styles.body, { color: colors.textMuted }]}>{t('auth.signInSubtitle')}</Text>
+      <Card tone="hero" style={styles.hero}>
+        <View style={[styles.brandMark, { backgroundColor: colors.accentSoft }]}>
+          <MaterialCommunityIcons name="cards-playing-outline" size={34} color={colors.accent} />
+        </View>
+        <Text style={[typography.overline, { color: colors.onHeroMuted }]}>{t('app.title')}</Text>
+        <Text accessibilityRole="header" style={[typography.display, { color: colors.onHero }]}>
+          {t('auth.signInTitle')}
+        </Text>
+        <Text style={[typography.body, { color: colors.onHeroMuted }]}>
+          {t('auth.signInSubtitle')}
+        </Text>
+      </Card>
       <Button
+        icon="google"
         testID="google-sign-in"
         label={busy === 'google' ? t('auth.signingIn') : t('auth.continueWithGoogle')}
         busy={busy === 'google'}
@@ -85,6 +78,7 @@ export function SignInScreen() {
       />
       {appleEnabled ? (
         <Button
+          icon="apple"
           testID="apple-sign-in"
           variant="secondary"
           label={busy === 'apple' ? t('auth.signingIn') : t('auth.continueWithApple')}
@@ -92,24 +86,18 @@ export function SignInScreen() {
           onPress={() => void signIn('apple')}
         />
       ) : null}
-      {error ? (
-        <Text
-          testID="sign-in-error"
-          accessibilityRole="alert"
-          style={[styles.body, { color: colors.danger }]}
-        >
-          {error}
-        </Text>
-      ) : null}
+      <Notice testID="sign-in-error" message={error} />
       <Text style={[styles.caption, { color: colors.textMuted }]}>{t('auth.recovery')}</Text>
-      <LanguageSelector />
-      <Link
+      <Card>
+        <LanguageSelector />
+      </Card>
+      <ListRow
         href="/status"
         testID="server-status-link"
-        style={[styles.link, { color: colors.primary }]}
-      >
-        {t('auth.serverStatus')}
-      </Link>
+        icon="lan-connect"
+        tone="neutral"
+        title={t('auth.serverStatus')}
+      />
     </Screen>
   );
 }
@@ -160,36 +148,37 @@ export function OnboardingScreen({ userId }: { userId: string }) {
 
   return (
     <Screen testID="onboarding-screen">
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-        {t('onboarding.title')}
-      </Text>
-      <Text style={[styles.body, { color: colors.textMuted }]}>{t('onboarding.intro')}</Text>
-      <TextField
-        testID="display-name"
-        label={t('onboarding.nameLabel')}
-        hint={t('onboarding.nameHint')}
-        value={name}
-        onChangeText={setName}
-        error={nameError}
+      <ScreenTitle
+        overline={t('app.title')}
+        title={t('onboarding.title')}
+        subtitle={t('onboarding.intro')}
       />
-      <Checkbox
-        testID="adult-declaration"
-        label={t('onboarding.adult')}
-        checked={adult}
-        onChange={setAdult}
-      />
-      <Text style={[styles.body, { color: colors.text }]}>{t('onboarding.policySummary')}</Text>
-      <Checkbox
-        testID="policy-acceptance"
-        label={t('onboarding.policy', { version: me.data?.currentPolicyVersion ?? '' })}
-        checked={policy}
-        onChange={setPolicy}
-      />
-      {formError ? (
-        <Text accessibilityRole="alert" style={[styles.body, { color: colors.danger }]}>
-          {formError}
-        </Text>
-      ) : null}
+      <Card>
+        <TextField
+          testID="display-name"
+          label={t('onboarding.nameLabel')}
+          hint={t('onboarding.nameHint')}
+          value={name}
+          onChangeText={setName}
+          error={nameError}
+        />
+        <Checkbox
+          testID="adult-declaration"
+          label={t('onboarding.adult')}
+          checked={adult}
+          onChange={setAdult}
+        />
+      </Card>
+      <Card>
+        <Text style={[styles.body, { color: colors.text }]}>{t('onboarding.policySummary')}</Text>
+        <Checkbox
+          testID="policy-acceptance"
+          label={t('onboarding.policy', { version: me.data?.currentPolicyVersion ?? '' })}
+          checked={policy}
+          onChange={setPolicy}
+        />
+      </Card>
+      <Notice message={formError} />
       <Button
         testID="onboarding-submit"
         label={t('onboarding.submit')}
@@ -211,43 +200,68 @@ export function HomeScreen({ userId }: { userId: string }) {
   });
   return (
     <Screen testID="home-screen">
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-        {t('home.title', { name: me.data?.displayName ?? '' })}
-      </Text>
-      <Text style={[styles.body, { color: colors.textMuted }]}>{t('home.body')}</Text>
-      <Link href="/host" testID="host-link" style={[styles.link, { color: colors.primary }]}>
-        {t('hosting.links.host')}
-      </Link>
-      <Link href="/hosted" testID="hosted-link" style={[styles.link, { color: colors.primary }]}>
-        {t('hosting.links.mine')}
-      </Link>
-      <Link href="/venues" testID="venues-link" style={[styles.link, { color: colors.primary }]}>
-        {t('hosting.links.venues')}
-      </Link>
-      <Link
+      <Card tone="hero" style={styles.hero}>
+        <Text style={[typography.overline, { color: colors.onHeroMuted }]}>{t('app.title')}</Text>
+        <Text accessibilityRole="header" style={[typography.display, { color: colors.onHero }]}>
+          {t('home.title', { name: me.data?.displayName ?? '' })}
+        </Text>
+        <Text style={[typography.body, { color: colors.onHeroMuted }]}>{t('home.body')}</Text>
+      </Card>
+      <SectionTitle icon="cards-outline">{t('home.hosting')}</SectionTitle>
+      <ListRow
+        href="/host"
+        testID="host-link"
+        icon="plus-circle-outline"
+        tone="accent"
+        title={t('hosting.links.host')}
+        subtitle={t('home.hostHint')}
+      />
+      <ListRow
+        href="/hosted"
+        testID="hosted-link"
+        icon="calendar-star"
+        title={t('hosting.links.mine')}
+        subtitle={t('home.mineHint')}
+      />
+      <ListRow
+        href="/venues"
+        testID="venues-link"
+        icon="map-marker-radius-outline"
+        title={t('hosting.links.venues')}
+        subtitle={t('home.venuesHint')}
+      />
+      <SectionTitle icon="account-circle-outline">{t('home.account')}</SectionTitle>
+      <ListRow
         href="/settings"
         testID="settings-link"
-        style={[styles.link, { color: colors.primary }]}
-      >
-        {t('home.settings')}
-      </Link>
-      <Link
+        icon="cog-outline"
+        tone="neutral"
+        title={t('home.settings')}
+        subtitle={t('home.settingsHint')}
+      />
+      <ListRow
         href="/status"
         testID="server-status-link"
-        style={[styles.link, { color: colors.primary }]}
-      >
-        {t('auth.serverStatus')}
-      </Link>
+        icon="lan-connect"
+        tone="neutral"
+        title={t('auth.serverStatus')}
+        subtitle={t('home.statusHint')}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  content: { padding: spacing.lg, gap: spacing.lg },
-  title: typography.title,
+  hero: { gap: spacing.sm, padding: spacing.lg },
+  brandMark: {
+    width: 60,
+    height: 60,
+    borderRadius: radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
   body: typography.body,
   caption: typography.caption,
-  link: { ...typography.body, fontWeight: '600', paddingVertical: spacing.sm },
 });

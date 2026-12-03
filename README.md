@@ -14,7 +14,7 @@ Start with the [shared development plan](../magic-session-planner-docs/README.md
 | Server state | TanStack Query with no polling, no automatic retry, no refetch on focus/reconnect |
 | API access | `src/api`: fetch client with 10 s timeout and typed errors (`configuration`, `network`, `timeout`, `http`, `invalid-response`); types generated from the API OpenAPI document into `src/api/generated/openapi.ts` (`npm run api:generate`), with runtime guards on responses |
 | Localization | i18next/react-i18next, English and Italian catalogs (`src/i18n/resources.ts`), device language detection with English fallback, explicit persisted language setting (expo-secure-store), locale-aware time formatting |
-| UI | Theme tokens (light/dark, AA contrast), accessible shared `Button` (role, busy/disabled state, 48 dp target), language `radiogroup` |
+| UI | Design system in `src/theme/tokens.ts` and `src/components` (see [Design system](#design-system)): light/dark tokens with AA contrast, shared controls with roles, states and 48 dp targets |
 | Screen | `ApiStatusScreen` queries `GET /health/ready` once on entry and shows loading, connected / database-not-ready / pending-migration, or an error with an explicit retry; status is announced to screen readers |
 | Tests | Jest + jest-expo + React Native Testing Library 14 (unit and integration), Maestro installed-app smoke flow |
 | CI | GitHub Actions: standard Linux jobs, Android emulator E2E on Linux, iOS simulator E2E on macOS |
@@ -75,6 +75,14 @@ npm run ios             # expo run:ios (macOS only)
 - **Screens**: sign-in (Google; Apple only when enabled; provider recovery guidance), onboarding (public display name, 18+ declaration, policy acknowledgement of the API's current version), home, settings (language, sign-in methods with link/unlink when available, signed-in devices with per-device sign-out, sign out / sign out everywhere). Server status stays reachable from sign-in and home.
 - **Tests**: unit tests for the client (refresh serialization, retry rules, logout), device secrets (S256), error mapping and the API client; integration tests drive sign-in → onboarding → home and settings with controlled HTTP; the Maestro flow checks the signed-out start (Google only) and server status. Real Google consent cannot run in CI: verify it manually on the staging APK.
 - **Config**: `extra.googleWebClientId` (public) from `GOOGLE_WEB_CLIENT_ID` or the provisioned default.
+
+## Design system
+
+- **Tokens** (`src/theme/tokens.ts`): a deep violet primary with a warm gold accent on a tinted canvas, light and dark schemes following the device; spacing, radii (cards 20, pills), type scale (display → overline) and a platform shadow helper (`elevation`). Every text/background pair meets WCAG AA (4.5:1) and component boundaries such as input, chip and checkbox borders reach 3:1 in both schemes.
+- **Primitives** (`src/components/ui.tsx`): `Screen` (safe area, scroll, optional back button; the screen testID stays on the ScrollView for Maestro), `ScreenTitle`, `SectionTitle`, `Card` (surface, primary, hero), `ListRow` (icon tile, title, subtitle, chevron; navigates with `href`), `Badge` (status by text and color), `SeatMeter` (seat dots plus the seats text, which alone carries the meaning; dots are hidden from screen readers), `InfoRow`, `Notice` (errors announced as alerts), `EmptyState`, `Loading`.
+- **Controls**: `Button` (primary, secondary, ghost, danger; optional icon; pressed and busy feedback), `TextField` (focus and error borders), `Checkbox`, `Choice` pill chips and `Stepper`, all with explicit accessible names.
+- **Icons**: `@expo/vector-icons` (Material Community Icons, with `expo-font` and `expo-asset`); icons are decorative and never the only carrier of meaning.
+- Press feedback uses `Pressable` styles (no animation library), so no extra native module or worklet setup is needed.
 
 ## Hosting a game (roadmap step 3)
 

@@ -20,16 +20,27 @@ jest.mock('expo-router', () => {
       children,
       href,
       testID,
+      asChild,
     }: {
       children: React.ReactNode;
       href: string;
       testID?: string;
-    }) => (
-      <RNText testID={testID} accessibilityRole="link" accessibilityHint={href}>
-        {children}
-      </RNText>
-    ),
+      asChild?: boolean;
+    }) =>
+      asChild ? (
+        children
+      ) : (
+        <RNText testID={testID} accessibilityRole="link" accessibilityHint={href}>
+          {children}
+        </RNText>
+      ),
     Redirect: ({ href }: { href: string }) => <RNText testID="redirect">{href}</RNText>,
+    useRouter: () => ({
+      push: jest.fn(),
+      back: jest.fn(),
+      replace: jest.fn(),
+      canGoBack: () => false,
+    }),
   };
 });
 

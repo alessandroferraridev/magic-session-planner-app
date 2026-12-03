@@ -22,16 +22,26 @@ jest.mock('expo-router', () => {
       children,
       href,
       testID,
+      asChild,
     }: {
       children: React.ReactNode;
       href: string;
       testID?: string;
-    }) => (
-      <RNText testID={testID} accessibilityRole="link" accessibilityHint={href}>
-        {children}
-      </RNText>
-    ),
-    useRouter: () => ({ replace: mockReplace }),
+      asChild?: boolean;
+    }) =>
+      asChild ? (
+        children
+      ) : (
+        <RNText testID={testID} accessibilityRole="link" accessibilityHint={href}>
+          {children}
+        </RNText>
+      ),
+    useRouter: () => ({
+      replace: mockReplace,
+      push: jest.fn(),
+      back: jest.fn(),
+      canGoBack: () => true,
+    }),
   };
 });
 
@@ -335,7 +345,7 @@ describe('hosting flow', () => {
 
   it('lists hosted games', async () => {
     await renderScreen(<HostedSessionsScreen />);
-    expect(await screen.findByText('Commander night · Draft · 3/4 open')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Commander night · Draft · 3/4 open')).toBeOnTheScreen();
   });
 
   it('shows a load failure with retry on the detail', async () => {
