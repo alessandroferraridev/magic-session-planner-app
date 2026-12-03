@@ -52,7 +52,13 @@ export function Choice<T extends string>({
               {selected && !segmented ? (
                 <MaterialCommunityIcons name="check" size={18} color={colors.onPrimary} />
               ) : null}
-              <Text style={[styles.chipText, { color: selected ? colors.onPrimary : colors.text }]}>
+              <Text
+                // Segments share one row: never wrap, shrink a little on narrow screens.
+                numberOfLines={segmented ? 1 : undefined}
+                adjustsFontSizeToFit={segmented}
+                minimumFontScale={0.8}
+                style={[styles.chipText, { color: selected ? colors.onPrimary : colors.text }]}
+              >
                 {option.label}
               </Text>
             </Pressable>
@@ -139,7 +145,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
   },
-  noWrap: { flexWrap: 'nowrap' },
+  noWrap: { flexWrap: 'nowrap', gap: spacing.xs },
   segment: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.xs },
   chipText: typography.label,
   stepRow: {
