@@ -29,6 +29,10 @@ tags:
     timeout: 30000
 
 # Refused permission: explanation, settings shortcut and retry.
+- scrollUntilVisible:
+    element:
+      id: discover-use-location
+    timeout: 30000
 - tapOn:
     id: discover-use-location
 - runFlow:
@@ -54,6 +58,10 @@ tags:
 - extendedWaitUntil:
     visible:
       id: discover-screen
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: discover-use-location
     timeout: 30000
 - tapOn:
     id: discover-use-location
