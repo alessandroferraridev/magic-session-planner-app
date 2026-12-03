@@ -198,6 +198,48 @@ describe('discover nearby games', () => {
     expect(mockPush).toHaveBeenCalledWith('/sessions/soon');
   });
 
+  it('sends only the chosen filters and can clear them', async () => {
+    respond = (body) => ({
+      status: 200,
+      body: {
+        origin: { id: 'city-1', name: 'Milan', countryCode: 'IT' },
+        radiusKm: body.radiusKm,
+        sessions: body.families ? [] : [card('a')],
+        nextOffset: null,
+      },
+    });
+    await renderDiscover(located);
+    const user = userEvent.setup();
+    await user.press(screen.getByRole('button', { name: 'Find games near me' }));
+    expect(await screen.findByText('Commander night a')).toBeOnTheScreen();
+    const first = searches[0]?.body ?? {};
+    expect(first).not.toHaveProperty('families');
+    expect(first).not.toHaveProperty('playIntents');
+    expect(first).not.toHaveProperty('playLanguages');
+    const window = Date.parse(String(first.startsBefore)) - Date.now();
+    expect(window).toBeGreaterThan(29 * 86_400_000);
+    expect(window).toBeLessThanOrEqual(30 * 86_400_000);
+
+    await user.press(screen.getByRole('button', { name: 'Filters' }));
+    await user.press(screen.getByRole('radio', { name: 'Commander' }));
+    await user.press(screen.getByRole('radio', { name: '7 days' }));
+    await user.press(screen.getByRole('radio', { name: 'Competitive' }));
+    await user.press(screen.getByRole('radio', { name: 'Italiano' }));
+    expect(screen.getByRole('button', { name: 'Filters (4)' })).toBeOnTheScreen();
+    expect(await screen.findByText(/match these filters/)).toBeOnTheScreen();
+    const last = searches.at(-1)?.body ?? {};
+    expect(last).toMatchObject({
+      families: ['commander'],
+      playIntents: ['competitive'],
+      playLanguages: ['it'],
+    });
+    expect(Date.parse(String(last.startsBefore)) - Date.now()).toBeLessThanOrEqual(7 * 86_400_000);
+
+    await user.press(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(await screen.findByText('Commander night a')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeOnTheScreen();
+  });
+
   it('explains a missing position fix', async () => {
     await renderDiscover(() => Promise.resolve({ status: 'unavailable' }));
     await userEvent.setup().press(screen.getByRole('button', { name: 'Find games near me' }));

@@ -34,6 +34,41 @@ import {
 const RADII = ['10', '25', '50', '100'] as const;
 type Radius = (typeof RADII)[number];
 const PAGE = 20;
+const DAY_MS = 86_400_000;
+
+/** Catalogue families offered as "type of game" (the API matches any profile in them). */
+const FAMILIES = ['any', 'constructed', 'commander', 'limited', 'cube', 'multiplayer'] as const;
+const WINDOWS = ['7', '30', '90'] as const;
+const INTENTS = ['any', 'learning', 'casual', 'tuned', 'competitive'] as const;
+const LANGUAGES = ['any', 'it', 'en'] as const;
+
+export type DiscoverFilters = {
+  family: (typeof FAMILIES)[number];
+  days: (typeof WINDOWS)[number];
+  intent: (typeof INTENTS)[number];
+  playLanguage: (typeof LANGUAGES)[number];
+};
+const DEFAULT_FILTERS: DiscoverFilters = {
+  family: 'any',
+  days: '30',
+  intent: 'any',
+  playLanguage: 'any',
+};
+
+/** Only chosen filters reach the API; defaults keep the request minimal. */
+export function filterBody(filters: DiscoverFilters, now: number) {
+  return {
+    startsBefore: new Date(now + Number(filters.days) * DAY_MS).toISOString(),
+    ...(filters.family === 'any' ? {} : { families: [filters.family] }),
+    ...(filters.intent === 'any' ? {} : { playIntents: [filters.intent] }),
+    ...(filters.playLanguage === 'any' ? {} : { playLanguages: [filters.playLanguage] }),
+  };
+}
+
+const activeFilters = (filters: DiscoverFilters) =>
+  (Object.keys(DEFAULT_FILTERS) as (keyof DiscoverFilters)[]).filter(
+    (key) => filters[key] !== DEFAULT_FILTERS[key],
+  ).length;
 
 type LocationState =
   { status: 'idle' } | { status: 'locating' } | Exclude<LocationOutcome, { status: 'ok' }>;
@@ -66,10 +101,17 @@ export function DiscoverScreen({
   const [location, setLocation] = useState<LocationState>({ status: 'idle' });
   const [radiusKm, setRadiusKm] = useState<Radius>('25');
   const [openedAt] = useState(() => Date.now());
+  const [filters, setFilters] = useState<DiscoverFilters>(DEFAULT_FILTERS);
+  const [showFilters, setShowFilters] = useState(false);
+  const active = activeFilters(filters);
+  const setFilter =
+    <K extends keyof DiscoverFilters>(key: K) =>
+    (value: DiscoverFilters[K]) =>
+      setFilters((current) => ({ ...current, [key]: value }));
 
   const results = useInfiniteQuery({
     // Position stays in memory only (no query persistence in this app).
-    queryKey: ['discovery', radiusKm, position?.latitude, position?.longitude, language],
+    queryKey: ['discovery', radiusKm, position?.latitude, position?.longitude, language, filters],
     enabled: position !== null,
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
@@ -82,6 +124,7 @@ export function DiscoverScreen({
           limit: PAGE,
           offset: pageParam,
           language,
+          ...filterBody(filters, Date.now()),
         }),
       ),
     getNextPageParam: (last) => last.nextOffset ?? undefined,
@@ -157,6 +200,65 @@ export function DiscoverScreen({
         value={radiusKm}
         onChange={setRadiusKm}
       />
+      <Button
+        testID="discover-filters-toggle"
+        variant="ghost"
+        icon={showFilters ? 'chevron-up' : 'tune-variant'}
+        label={active > 0 ? t('discover.filtersActive', { count: active }) : t('discover.filters')}
+        onPress={() => setShowFilters((open) => !open)}
+      />
+      {showFilters ? (
+        <Card testID="discover-filters">
+          <Choice
+            testID="discover-family"
+            label={t('discover.family')}
+            options={FAMILIES.map((value) => ({
+              value,
+              label: t(`discover.families.${value}`),
+            }))}
+            value={filters.family}
+            onChange={setFilter('family')}
+          />
+          <Choice
+            testID="discover-days"
+            segmented
+            label={t('discover.when')}
+            options={WINDOWS.map((value) => ({
+              value,
+              label: t('discover.days', { count: Number(value) }),
+            }))}
+            value={filters.days}
+            onChange={setFilter('days')}
+          />
+          <Choice
+            testID="discover-intent"
+            label={t('discover.intent')}
+            options={INTENTS.map((value) => ({ value, label: t(`discover.intents.${value}`) }))}
+            value={filters.intent}
+            onChange={setFilter('intent')}
+          />
+          <Choice
+            testID="discover-language"
+            segmented
+            label={t('discover.language')}
+            options={LANGUAGES.map((value) => ({
+              value,
+              label: value === 'any' ? t('discover.families.any') : t(`languages.${value}`),
+            }))}
+            value={filters.playLanguage}
+            onChange={setFilter('playLanguage')}
+          />
+          {active > 0 ? (
+            <Button
+              testID="discover-filters-clear"
+              variant="secondary"
+              icon="filter-remove-outline"
+              label={t('discover.clearFilters')}
+              onPress={() => setFilters(DEFAULT_FILTERS)}
+            />
+          ) : null}
+        </Card>
+      ) : null}
 
       {location.status === 'denied' ? (
         <Card testID="discover-location-denied">
@@ -211,7 +313,9 @@ export function DiscoverScreen({
         <View testID="discover-empty" style={styles.gap}>
           <EmptyState
             icon="map-search-outline"
-            message={t('discover.empty', { radius: radiusKm })}
+            message={t(active > 0 ? 'discover.emptyFiltered' : 'discover.empty', {
+              radius: radiusKm,
+            })}
           />
           <Button
             testID="discover-host"
