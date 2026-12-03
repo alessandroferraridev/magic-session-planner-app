@@ -171,11 +171,10 @@ tags:
     id: session-publish
 # Success moment, then the timeline moves to Published.
 - scrollUntilVisible:
-    element:
-      id: session-live
+    element: "Your game is live"
     direction: UP
+    centerElement: true
     timeout: 30000
-- assertVisible: "Your game is live"
 - assertVisible:
     id: session-lifecycle
     text: "Published"
