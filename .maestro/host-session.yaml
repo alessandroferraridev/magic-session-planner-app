@@ -207,7 +207,7 @@ tags:
 - tapOn:
     id: new-game-add-guest
 - extendedWaitUntil:
-    visible: "Side 2: Marco \(guest\)"
+    visible: 'Side 2: Marco \(guest\)'
     timeout: 30000
 - tapOn:
     id: new-game-start
@@ -227,7 +227,7 @@ tags:
 - extendedWaitUntil:
     visible: "Saved"
     timeout: 30000
-- takeScreenshot: guide-10-scoreboard
+- takeScreenshot: guide-11-scoreboard
 - tapOn:
     id: game-end
 - scrollUntilVisible:
@@ -246,4 +246,4 @@ tags:
       id: games-summary
     timeout: 30000
 - assertVisible: "Jace — Wins 1 · Games 1 · Average place 1"
-- takeScreenshot: guide-11-games-summary
+- takeScreenshot: guide-12-games-summary
