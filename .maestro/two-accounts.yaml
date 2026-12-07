@@ -36,8 +36,14 @@ tags:
     id: display-name
 - inputText: 'Liliana'
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: adult-declaration
 - tapOn:
     id: adult-declaration
+- scrollUntilVisible:
+    element:
+      id: policy-acceptance
 - tapOn:
     id: policy-acceptance
 - scrollUntilVisible:
@@ -74,8 +80,8 @@ tags:
       id: seat-request
 - tapOn:
     id: seat-request
-- extendedWaitUntil:
-    visible: 'Waiting for the host'
+- scrollUntilVisible:
+    element: 'Waiting for the host'
     timeout: 30000
 - takeScreenshot: guide-13-seat-requested
 - back
@@ -116,8 +122,8 @@ tags:
 - takeScreenshot: guide-14-requests
 - tapOn:
     id: request-0-approve
-- extendedWaitUntil:
-    visible: 'Players \(2\)'
+- scrollUntilVisible:
+    element: 'Players \(2\)'
     timeout: 30000
 - back
 - tapOn:
@@ -151,8 +157,8 @@ tags:
     timeout: 30000
 - tapOn:
     id: playing-session-0
-- extendedWaitUntil:
-    visible: 'You have a seat'
+- scrollUntilVisible:
+    element: 'You have a seat'
     timeout: 30000
 - scrollUntilVisible:
     element:
