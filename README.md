@@ -103,6 +103,14 @@ npm run ios             # expo run:ios (macOS only)
 - **My hosted games** (`/hosted`, tab "My games"); "Host a game" is the Host tab and "My venues" is in the Profile tab.
 - **Tests**: unit tests for the format setup (plans, selections, search), the hosting client and helpers; integration tests for venue creation, draft creation (stable key on retry), host seat toggle, publication, address, cancellation, conflicts and lists. Hosting code has a 90% branch gate.
 
+## Session games and scoreboard (roadmap step 5c)
+
+Rules: [scoreboard.md](https://github.com/alessandroferraridev/magic-session-planner-docs/blob/dev/scoreboard.md). Code in `src/features/scoreboard`, client in `src/api/scoreboard-api.ts`, routes `/sessions/[id]/games/new` and `/sessions/[id]/games/[gameId]`.
+
+- `score-batch.ts` merges taps into net deltas (at most 20 per request) and mirrors the server ranges; `adjustment-queue.ts` shows changes at once, sends them after 600 ms, keeps a failed batch with its operation ID for "Retry", lets unsent steps be undone and sends what is left when the screen closes (memory only).
+- Commander damage is sent together with the matching life loss, as one undoable step.
+- No polling: other devices see the score on open or "Refresh".
+
 ## Internal Android distribution (APK)
 
 The app is not published on any store for now. Every push to `dev` runs **Android APK** (`.github/workflows/android-apk.yml`): a staging release APK pointing at `https://msp-api-staging.vercel.app`, `versionCode` = workflow run number, signed with the project release key and published as the only asset of the rolling pre-release **[staging-latest](https://github.com/alessandroferraridev/magic-session-planner-app/releases/tag/staging-latest)**. The job fails if the APK is not signed with the expected certificate.

@@ -4,6 +4,10 @@ All notable changes to the Magic Session Planner app. Versions follow [Semantic 
 
 ## [Unreleased]
 
+### Added
+
+- Session games and scoreboard (roadmap step 5c): "Games" on the session detail for the host and approved players (summary, games, "New game"), new game with players, guests, sides or teams, starting life and commander damage, scoreboard tiles with life, poison and commander damage applied at once and saved in batches (UUIDv7 operation, retry without double counting, undo before saving, "Not saved yet" offline), "may have lost" hint, end with winner, placements, draw or void, reopen. English and Italian. Requires the API scoreboard routes.
+
 ### Changed
 
 - Versioned GitHub Releases now carry their signed APK (`msp-X.Y.Z.apk`), built from the tagged commit; manual runs can attach it to an existing release.
