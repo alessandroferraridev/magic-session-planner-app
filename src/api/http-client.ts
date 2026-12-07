@@ -17,7 +17,7 @@ export class ApiError extends Error {
 export const DEFAULT_TIMEOUT_MS = 10_000;
 
 export interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   /** Application access token (kept in memory only). */
   accessToken?: string;

@@ -113,6 +113,16 @@ Rules: [product-scope.md](https://github.com/alessandroferraridev/magic-session-
 - **Accepted commands (HTTP 202)**: "In progress" with "Check result" (`GET /me/operations/:id`, only on tap). At the returned deadline a local timer changes the label to "Outcome unknown" without any request; a seat is never shown as confirmed before the result.
 - **Tests**: `test/integration/participation-flow.test.tsx` (request, withdraw, key reuse, 202, deadline, expiry, approved player, host decisions, lists).
 
+## Notifications, snapshot and push (roadmap step 5)
+
+Rules: [delivery-and-recovery.md](https://github.com/alessandroferraridev/magic-session-planner-docs/blob/dev/delivery-and-recovery.md). Code in `src/notifications` and `src/features/inbox`, client in `src/api/sync-api.ts`.
+
+- **Snapshot** (`GET /v1/me/snapshot`): loaded when the signed-in tabs open and when the app returns to the foreground, never on a timer. It fills "My games" (hosted, requested, confirmed) and settles accepted commands whose outcome is already known.
+- **Inbox** (`/inbox`, from "My games"; unread count on the My games tab): the snapshot's newest entries, "Show older" (`GET /v1/me/notifications?before=`), opening an entry marks it read (`PATCH`) and opens the game, "Refresh".
+- **Push** (Profile → Notifications): off until the user turns it on; then the system permission is asked and the Expo push token is registered for this installation (`PUT /v1/me/push-devices/:installationId`, `enabled` true or false). Granted registrations are refreshed on start. Received pushes refresh the affected game, its players and the lists; `operation.completed` settles an "In progress" command without a request; tapping a notification opens the game. Not available on the web (`push-device.web.ts`), where the inbox works the same way.
+- **Build config**: `extra.eas.projectId` (Expo project, public) in `app.config.ts`; `GOOGLE_SERVICES_FILE` points to the Firebase config, which the APK workflow writes from the `GOOGLE_SERVICES_JSON_STAGING` secret (the file is never committed). Builds without it work but cannot receive push (E2E builds).
+- **Tests**: `test/integration/inbox-flow.test.tsx` (inbox, read, older pages, push on/off/denied, snapshot, push events, command settled by push).
+
 ## Session games and scoreboard (roadmap step 5c)
 
 Rules: [scoreboard.md](https://github.com/alessandroferraridev/magic-session-planner-docs/blob/dev/scoreboard.md). Code in `src/features/scoreboard`, client in `src/api/scoreboard-api.ts`, routes `/sessions/[id]/games/new` and `/sessions/[id]/games/[gameId]`.

@@ -65,6 +65,16 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           echo "MSP_RELEASE_STORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
 
+      - name: Restore the Firebase config (FCM push)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON_STAGING }}
+        run: |
+          test -n "$GOOGLE_SERVICES_JSON" || { echo "::error::GOOGLE_SERVICES_JSON_STAGING secret missing"; exit 1; }
+          FILE="$RUNNER_TEMP/google-services.json"
+          if [[ "$GOOGLE_SERVICES_JSON" == "{"* ]]; then printf '%s' "$GOOGLE_SERVICES_JSON" > "$FILE"; else printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > "$FILE"; fi
+          node -e 'const j=require(process.argv[1]); if(!j.client?.some(c=>c.client_info?.android_client_info?.package_name==="com.alessandroferraridev.magicsessionplanner.staging")) { console.error("::error::google-services.json has no staging Android app"); process.exit(1) }' "$FILE"
+          echo "GOOGLE_SERVICES_FILE=$FILE" >> "$GITHUB_ENV"
+
       - name: Build release APK
         env:
           MSP_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}

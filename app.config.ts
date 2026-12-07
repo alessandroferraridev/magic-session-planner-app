@@ -15,7 +15,10 @@ type Variant = 'production' | 'staging';
 const BASE_ID = 'com.alessandroferraridev.magicsessionplanner';
 const BASE_SCHEME = 'magicsessionplanner';
 /** Public identifier (authentication.md, provisioned Google OAuth clients). */
-const GOOGLE_WEB_CLIENT_ID = '634233870593-r93muhptrnrjuolfp2f2emt9g20fstpq.apps.googleusercontent.com';
+const GOOGLE_WEB_CLIENT_ID =
+  '634233870593-r93muhptrnrjuolfp2f2emt9g20fstpq.apps.googleusercontent.com';
+/** Expo project (push tokens); public identifier. */
+const EAS_PROJECT_ID = '79e10f4f-4c6d-4834-a6b6-e7fe9021e660';
 
 function resolveVariant(value: string | undefined): Variant {
   if (value === undefined || value === '' || value === 'staging') return 'staging';
@@ -59,6 +62,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ...config.android,
       package: id,
       versionCode: buildNumber,
+      // Firebase config for FCM push, written by CI from a secret; builds
+      // without it work, but cannot receive push notifications.
+      ...(process.env.GOOGLE_SERVICES_FILE
+        ? { googleServicesFile: process.env.GOOGLE_SERVICES_FILE }
+        : {}),
       // Discovery needs only the city: approximate location, never precise or
       // background location (architecture.md "Geographic search").
       permissions: ['ACCESS_COARSE_LOCATION'],
@@ -88,10 +96,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           isAndroidForegroundServiceEnabled: false,
         },
       ],
+      'expo-notifications',
       './plugins/with-release-signing.js',
     ],
     extra: {
       ...config.extra,
+      eas: { projectId: EAS_PROJECT_ID },
       appVariant: variant,
       e2eAuth,
       // Providers this binary can perform; the API decides which are enabled.
