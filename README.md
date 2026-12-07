@@ -104,6 +104,14 @@ npm run ios             # expo run:ios (macOS only)
 - **My hosted games** (`/hosted`, tab "My games"); "Host a game" is the Host tab and "My venues" is in the Profile tab.
 - **Tests**: unit tests for the format setup (plans, selections, search), the hosting client and helpers; integration tests for venue creation, draft creation (stable key on retry), host seat toggle, publication, address, cancellation, conflicts and lists. Hosting code has a 90% branch gate.
 
+## Session games and scoreboard (roadmap step 5c)
+
+Rules: [scoreboard.md](https://github.com/alessandroferraridev/magic-session-planner-docs/blob/dev/scoreboard.md). Code in `src/features/scoreboard`, client in `src/api/scoreboard-api.ts`, routes `/sessions/[id]/games/new` and `/sessions/[id]/games/[gameId]`.
+
+- `score-batch.ts` merges taps into net deltas (at most 20 per request) and mirrors the server ranges; `adjustment-queue.ts` shows changes at once, sends them after 600 ms, keeps a failed batch with its operation ID for "Retry", lets unsent steps be undone and sends what is left when the screen closes (memory only).
+- Commander damage is sent together with the matching life loss, as one undoable step.
+- No polling: other devices see the score on open or "Refresh".
+
 ## Web version (roadmap step 5b)
 
 The same Expo project runs in the browser ([web target](https://github.com/alessandroferraridev/magic-session-planner-docs/blob/dev/web.md)). `npm run start:web` serves it on http://localhost:8081 against the local API (whose `WEB_ALLOWED_ORIGINS` defaults to that origin); `EXPO_PUBLIC_API_BASE_URL=<api> npm run build:web` exports the single-page app to `dist/` and adds a Content-Security-Policy limited to that API origin (`scripts/web-csp.mjs`).

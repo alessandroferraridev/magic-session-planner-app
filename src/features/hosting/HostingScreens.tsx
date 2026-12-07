@@ -35,6 +35,7 @@ import { DateTimeField } from '@/components/DateTimeField';
 import { Choice, Stepper } from '@/components/Choice';
 import { Checkbox, TextField } from '@/components/FormControls';
 import { apiBaseUrl } from '@/config/env';
+import { GamesSection } from '@/features/scoreboard/ScoreboardScreens';
 import { radius, spacing, typography, useColors } from '@/theme/tokens';
 import {
   DEFAULT_SETUP,
@@ -786,6 +787,9 @@ export function SessionScreen({ id }: { id: string }) {
         </InfoRow>
         {s.description ? <Body>{s.description}</Body> : null}
       </Card>
+      {(isHost || s.viewerRole === 'participant') && s.lifecycle !== 'draft' ? (
+        <GamesSection sessionId={s.id} />
+      ) : null}
       <Notice tone="primary" message={t('hosting.session.privacy')} />
 
       {isHost ? (

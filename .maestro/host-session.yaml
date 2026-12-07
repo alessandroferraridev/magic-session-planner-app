@@ -1,6 +1,7 @@
 # Hosting journey on an e2e build against the E2E test API: save a venue
 # through the fixture geocoder, create a four-player Commander draft where the
-# host plays, check the seats, publish and read the protected address.
+# host plays, check the seats, publish and read the protected address, then
+# keep score of one game with a guest and check the session summary.
 # Screenshots named guide-* feed the user guide.
 appId: ${APP_ID}
 env:
@@ -187,3 +188,67 @@ tags:
     element: "Address: .*Milan.*"
     timeout: 30000
 - takeScreenshot: guide-09-published
+
+# Scoreboard: a game with a guest, life changes, a winner and the summary.
+- scrollUntilVisible:
+    element:
+      id: games-new
+    timeout: 30000
+- tapOn:
+    id: games-new
+- extendedWaitUntil:
+    visible:
+      id: new-game-screen
+    timeout: 30000
+- tapOn:
+    id: new-game-guest-name
+- inputText: "Marco"
+- hideKeyboard
+- tapOn:
+    id: new-game-add-guest
+- extendedWaitUntil:
+    visible: 'Marco \(guest\)'
+    timeout: 30000
+# The sides list sits below the guest form: scroll to it.
+- scrollUntilVisible:
+    element: 'Side 2: Marco \(guest\)'
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: new-game-start
+- extendedWaitUntil:
+    visible:
+      id: game-screen
+    timeout: 30000
+- tapOn:
+    id: side-0-minus
+- tapOn:
+    id: side-0-minus
+- tapOn:
+    id: side-0-minus
+- assertVisible:
+    id: side-0-life
+    text: "37"
+- extendedWaitUntil:
+    visible: "Saved"
+    timeout: 30000
+- takeScreenshot: guide-11-scoreboard
+- tapOn:
+    id: game-end
+- scrollUntilVisible:
+    element:
+      id: end-save
+- tapOn:
+    id: end-save
+- scrollUntilVisible:
+    element: "Result saved."
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: back-button
+- scrollUntilVisible:
+    element:
+      id: games-summary
+    timeout: 30000
+- assertVisible: "Jace — Wins 1 · Games 1 · Average place 1"
+- takeScreenshot: guide-12-games-summary
