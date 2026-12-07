@@ -172,6 +172,7 @@ const en = {
       cancel: 'Cancel game',
       showAddress: 'Show exact address',
       address: 'Address: {{address}}',
+      openMap: 'Open in maps',
       privacy: 'Others see only the city. The address is for you and approved players.',
       timeline: {
         label: 'Game status',
@@ -219,6 +220,36 @@ const en = {
       network: 'Check your connection and try again.',
       failed: 'Something went wrong. Try again.',
     },
+  },
+  safety: {
+    title: 'Safety',
+    explain:
+      'Blocking ends shared games at once and hides your games from each other. They are not told who blocked whom.',
+    block: 'Block',
+    blockName: 'Block {{name}}',
+    blockTitle: 'Block {{name}}?',
+    blockBodyHost:
+      'They leave this game and your other games, and cannot request your games again.',
+    blockBodyOfHost: 'You leave this game and their other games, and will no longer see them.',
+    blockBodyPlayer:
+      "You both stay out of each other's games: you leave this game, as you are both players here.",
+    listTitle: 'Blocked users',
+    listSubtitle: 'Unblocking does not give back seats or addresses.',
+    linkHint: 'People you blocked',
+    empty: 'You have not blocked anyone.',
+    unblock: 'Unblock',
+    unblockTitle: 'Unblock {{name}}?',
+    unblockBody: "You may see each other's games again. Earlier seats are not restored.",
+  },
+  account: {
+    title: 'Delete account',
+    explain:
+      'Deleting signs you out everywhere, cancels the games you host and frees your seats. Personal data is erased within 30 days.',
+    delete: 'Delete account',
+    deleteTitle: 'Delete your account?',
+    deleteBody:
+      'Confirm with {{provider}}. This cannot be undone: your hosted games are cancelled and your seats are freed.',
+    deleteConfirm: 'Delete',
   },
   inbox: {
     title: 'Notifications',
@@ -295,6 +326,13 @@ const en = {
       explain:
         'Nothing is confirmed yet. Check the result when you want; the app does not check on its own.',
       check: 'Check result',
+    },
+    slot: {
+      preference: 'Where would you like to play? (optional)',
+      placement: 'Place at',
+      any: 'No preference',
+      team: 'Team',
+      role: 'Role',
     },
     mine: {
       playing: 'Playing',
@@ -665,6 +703,7 @@ const it: Translation = {
       cancel: 'Annulla partita',
       showAddress: 'Mostra indirizzo esatto',
       address: 'Indirizzo: {{address}}',
+      openMap: 'Apri in Mappe',
       privacy: "Gli altri vedono solo la città. L'indirizzo è per te e per i giocatori approvati.",
       timeline: {
         label: 'Stato della partita',
@@ -713,6 +752,36 @@ const it: Translation = {
       network: 'Controlla la connessione e riprova.',
       failed: 'Qualcosa è andato storto. Riprova.',
     },
+  },
+  safety: {
+    title: 'Sicurezza',
+    explain:
+      'Bloccare chiude subito le partite in comune e nasconde le vostre partite a vicenda. Nessuno viene informato di chi ha bloccato chi.',
+    block: 'Blocca',
+    blockName: 'Blocca {{name}}',
+    blockTitle: 'Bloccare {{name}}?',
+    blockBodyHost:
+      'Lascia questa partita e le tue altre partite, e non potrà più chiederti un posto.',
+    blockBodyOfHost: 'Lasci questa partita e le sue altre partite, e non le vedrai più.',
+    blockBodyPlayer:
+      "Restate fuori l'uno dalle partite dell'altro: lasci questa partita, perché siete entrambi giocatori.",
+    listTitle: 'Utenti bloccati',
+    listSubtitle: 'Sbloccare non restituisce posti né indirizzi.',
+    linkHint: 'Le persone che hai bloccato',
+    empty: 'Non hai bloccato nessuno.',
+    unblock: 'Sblocca',
+    unblockTitle: 'Sbloccare {{name}}?',
+    unblockBody: 'Potreste rivedere le vostre partite. I posti di prima non tornano.',
+  },
+  account: {
+    title: 'Elimina account',
+    explain:
+      "Eliminare l'account ti disconnette ovunque, annulla le partite che organizzi e libera i tuoi posti. I dati personali vengono cancellati entro 30 giorni.",
+    delete: 'Elimina account',
+    deleteTitle: 'Eliminare il tuo account?',
+    deleteBody:
+      'Conferma con {{provider}}. Non si può annullare: le partite che organizzi vengono annullate e i tuoi posti liberati.',
+    deleteConfirm: 'Elimina',
   },
   inbox: {
     title: 'Notifiche',
@@ -796,6 +865,13 @@ const it: Translation = {
       explain:
         "Non c'è ancora nulla di confermato. Controlla il risultato quando vuoi; l'app non controlla da sola.",
       check: 'Controlla il risultato',
+    },
+    slot: {
+      preference: 'Dove vorresti giocare? (facoltativo)',
+      placement: 'Assegna a',
+      any: 'Nessuna preferenza',
+      team: 'Squadra',
+      role: 'Ruolo',
     },
     mine: {
       playing: 'Giochi',

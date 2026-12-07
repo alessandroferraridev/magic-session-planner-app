@@ -21,6 +21,16 @@ import { apiBaseUrl } from '@/config/env';
 import { hostingErrorMessage } from '@/features/hosting/hosting-errors';
 import { onOperationOutcome, type OperationOutcome } from '@/notifications/sync';
 import { spacing } from '@/theme/tokens';
+import { hasSlots, NO_SLOT, SlotPicker, type Slot } from './SlotPicker';
+
+/** Request body fields for a preference; empty when there is none. */
+function preferenceOf(slot: Slot) {
+  return {
+    ...(slot.groupIndex !== null ? { preferredGroupIndex: slot.groupIndex } : {}),
+    ...(slot.teamIndex !== null ? { preferredTeamIndex: slot.teamIndex } : {}),
+    ...(slot.role !== null ? { preferredRole: slot.role } : {}),
+  };
+}
 
 export const participationKeys = {
   participants: (id: string) => ['session-participants', id] as const,
@@ -146,6 +156,7 @@ export function SeatCard({
   const queryClient = useQueryClient();
   const key = useCommandKey();
   const [operation, setOperation] = useState<Operation | null>(null);
+  const [preference, setPreference] = useState<Slot>(NO_SLOT);
   const [message, setMessage] = useState<{ tone: 'danger' | 'success'; text: string } | null>(null);
   const own = session.ownParticipation;
   const status = own?.status ?? null;
@@ -158,7 +169,9 @@ export function SeatCard({
 
   const request = useMutation({
     mutationFn: (): Promise<CommandReply<Session>> =>
-      authorized((token) => api.requestSeat(token, session.id, key.get(), session.version)),
+      authorized((token) =>
+        api.requestSeat(token, session.id, key.get(), session.version, preferenceOf(preference)),
+      ),
     onMutate: () => setMessage(null),
     onSuccess: async (result) => {
       key.settle();
@@ -239,6 +252,19 @@ export function SeatCard({
       {canRequest ? (
         <>
           <Body muted>{t('participation.seat.requestNote')}</Body>
+          {hasSlots(session) ? (
+            <SlotPicker
+              testID="seat-preference"
+              label={t('participation.slot.preference')}
+              session={session}
+              value={preference}
+              onChange={(slot) => {
+                // A different preference is a different command.
+                key.settle();
+                setPreference(slot);
+              }}
+            />
+          ) : null}
           <Button
             testID="seat-request"
             icon="hand-wave-outline"
@@ -293,6 +319,7 @@ export function PlayersCard({
   const keys = useRef(new Map<string, string>());
   const [operation, setOperation] = useState<Operation | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [placements, setPlacements] = useState<Record<string, Slot>>({});
   const isHost = session.viewerRole === 'host';
   const participants = useQuery({
     queryKey: participationKeys.participants(session.id),
@@ -303,26 +330,34 @@ export function PlayersCard({
       onRefresh(),
       queryClient.invalidateQueries({ queryKey: participationKeys.participants(session.id) }),
     ]);
+  const dropKeys = (id: string) => {
+    for (const k of keys.current.keys()) if (k.startsWith(`${id}:`)) keys.current.delete(k);
+  };
   const decide = useMutation({
     mutationFn: ({ id, decision }: { id: string; decision: Decision }) => {
-      const k = `${id}:${decision}`;
+      const place = placements[id];
+      const assignment =
+        decision === 'approve' && place && place.groupIndex !== null
+          ? { groupIndex: place.groupIndex, teamIndex: place.teamIndex, role: place.role }
+          : undefined;
+      const k = `${id}:${decision}:${JSON.stringify(assignment ?? null)}`;
       const idempotencyKey = keys.current.get(k) ?? uuidV7();
       keys.current.set(k, idempotencyKey);
       return authorized((token) =>
-        api.decide(token, session.id, id, idempotencyKey, decision, session.version),
+        api.decide(token, session.id, id, idempotencyKey, decision, session.version, assignment),
       );
     },
     onMutate: () => setError(null),
-    onSuccess: async (result, { id, decision }) => {
-      keys.current.delete(`${id}:${decision}`);
+    onSuccess: async (result, { id }) => {
+      dropKeys(id);
       if (result.kind === 'accepted') setOperation(result.operation);
       else onSession(result.value.session);
       await queryClient.invalidateQueries({
         queryKey: participationKeys.participants(session.id),
       });
     },
-    onError: async (e, { id, decision }) => {
-      if (!(e instanceof ApiError) || e.kind === 'http') keys.current.delete(`${id}:${decision}`);
+    onError: async (e, { id }) => {
+      if (!(e instanceof ApiError) || e.kind === 'http') dropKeys(id);
       setError(hostingErrorMessage(e, t));
       await refresh();
     },
@@ -360,6 +395,21 @@ export function PlayersCard({
               <InfoRow icon="account-outline">
                 {slotLabel(p, t) ? `${name(p)} · ${slotLabel(p, t)}` : name(p)}
               </InfoRow>
+              {open && hasSlots(session) ? (
+                <SlotPicker
+                  testID={`request-${index}-place`}
+                  label={t('participation.slot.placement')}
+                  session={session}
+                  value={
+                    placements[p.id] ?? {
+                      groupIndex: p.preference?.groupIndex ?? null,
+                      teamIndex: p.preference?.teamIndex ?? null,
+                      role: p.preference?.role ?? null,
+                    }
+                  }
+                  onChange={(slot) => setPlacements((all) => ({ ...all, [p.id]: slot }))}
+                />
+              ) : null}
               {open ? (
                 <View style={styles.pair}>
                   <View style={styles.flex}>

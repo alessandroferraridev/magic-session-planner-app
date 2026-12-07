@@ -108,8 +108,8 @@ npm run ios             # expo run:ios (macOS only)
 
 Rules: [product-scope.md](https://github.com/alessandroferraridev/magic-session-planner-docs/blob/dev/product-scope.md) and [delivery-and-recovery.md](https://github.com/alessandroferraridev/magic-session-planner-docs/blob/dev/delivery-and-recovery.md). Code in `src/features/participation`, client in `src/api/hosting-api.ts`.
 
-- **Player** (game detail, "Your seat"): "Request a seat" (`POST …/requests` with `expectedVersion` and a UUIDv7 `Idempotency-Key`, reused only while the outcome is unknown after a network failure), waiting / approved / not accepted status, "Withdraw request" or "Leave the game" (`DELETE …/participation`). Approved players see the exact address and the table.
-- **Host** (game detail): pending requests with "Approve" and "Reject" (`PATCH …/requests/:id`, `expectedVersion`, own key per decision), approved players with their table; approval is disabled when the game is full.
+- **Player** (game detail, "Your seat"): "Request a seat" (`POST …/requests` with `expectedVersion` and a UUIDv7 `Idempotency-Key`, reused only while the outcome is unknown after a network failure), waiting / approved / not accepted status, "Withdraw request" or "Leave the game" (`DELETE …/participation`). Approved players see the exact address and the table. When the game has several tables, teams or roles, the player can add an optional preference (`preferredGroupIndex`, `preferredTeamIndex`, `preferredRole`); a new preference is a new command (new key).
+- **Host** (game detail): pending requests with "Place at" (table, team, role; defaults to the player's preference, sent as `assignment` only when chosen), "Approve" and "Reject" (`PATCH …/requests/:id`, `expectedVersion`, own key per decision), approved players with their table; approval is disabled when the game is full.
 - **Accepted commands (HTTP 202)**: "In progress" with "Check result" (`GET /me/operations/:id`, only on tap). At the returned deadline a local timer changes the label to "Outcome unknown" without any request; a seat is never shown as confirmed before the result.
 - **Tests**: `test/integration/participation-flow.test.tsx` (request, withdraw, key reuse, 202, deadline, expiry, approved player, host decisions, lists).
 
@@ -122,6 +122,16 @@ Rules: [delivery-and-recovery.md](https://github.com/alessandroferraridev/magic-
 - **Push** (Profile → Notifications): off until the user turns it on; then the system permission is asked and the Expo push token is registered for this installation (`PUT /v1/me/push-devices/:installationId`, `enabled` true or false). Granted registrations are refreshed on start. Received pushes are applied locally without any request (no per-push fetch): the versioned session projection updates the game and the lists, the entry is added to the inbox, older or repeated events (revision at or below the snapshot watermark) are ignored, and what a payload cannot carry is marked stale and reloads on the next explicit navigation; cancellations and ended seats drop the cached address; `operation.completed` settles an "In progress" command without a request; tapping a notification opens the game. Not available on the web (`push-device.web.ts`), where the inbox works the same way.
 - **Build config**: `extra.eas.projectId` (Expo project, public) in `app.config.ts`; `GOOGLE_SERVICES_FILE` points to the Firebase config, which the APK workflow writes from the `GOOGLE_SERVICES_JSON_STAGING` secret (the file is never committed). Builds without it work but cannot receive push (E2E builds).
 - **Tests**: `test/integration/inbox-flow.test.tsx` (inbox, read, older pages, push on/off/denied, snapshot, push events, command settled by push).
+
+## Blocking, account deletion and the exact place (roadmap step 5)
+
+Rules: [product-scope.md](https://github.com/alessandroferraridev/magic-session-planner-docs/blob/dev/product-scope.md) ("Blocking", account deletion). Code in `src/features/safety`, clients in `src/api/blocks-api.ts` and `src/auth`.
+
+- **Block** (game detail, "Safety", for published games): the host, and for the host and approved players the other approved players; never the viewer. The confirmation explains the effect for the case (host blocks a player, player blocks the host, two players). `PUT /v1/me/blocks/:userId`; after blocking the host the app leaves the game, which is now hidden.
+- **Blocked users** (Profile → Blocked users, `/blocks`): newest first, "Show older", "Unblock" with confirmation (`DELETE`); seats and addresses are not restored.
+- **Delete account** (bottom of Profile): explains the effects, then proves a linked provider (`POST /v1/me/deletion/:provider/start`, fresh Google proof bound to the nonce) and calls `DELETE /v1/me`; access ends at once and the app returns to sign-in. On the web the Google proof is a full-page redirect: the pending proof carries `purpose: 'delete'` and `/auth/google` finishes the deletion.
+- **Exact place**: the host and approved players see the address and "Open in maps" (Google Maps URL with the coordinates, opened in the maps app or browser; no map key, nothing stored).
+- **Tests**: `test/integration/safety-flow.test.tsx`, deletion cases in `test/unit/auth-client.test.ts`, `test/unit/web-target.test.tsx` and `test/integration/google-redirect-screen.test.tsx`.
 
 ## Session games and scoreboard (roadmap step 5c)
 

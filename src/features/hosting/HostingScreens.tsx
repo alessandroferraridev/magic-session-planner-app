@@ -4,13 +4,14 @@ import { useRouter } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, Linking, StyleSheet, Text, View } from 'react-native';
 import {
   createHostingApi,
   uuidV7,
   type AddressCandidate,
   type Session,
   type SessionCard,
+  type SessionLocation,
 } from '@/api/hosting-api';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button, type IconName } from '@/components/Button';
@@ -41,6 +42,7 @@ import {
   PlayersCard,
   SeatCard,
 } from '@/features/participation/ParticipationScreens';
+import { SafetyCard } from '@/features/safety/SafetyScreens';
 import { GamesSection } from '@/features/scoreboard/ScoreboardScreens';
 import { radius, spacing, typography, useColors } from '@/theme/tokens';
 import {
@@ -678,11 +680,21 @@ export function SessionScreen({ id }: { id: string }) {
     queryKey: hostingKeys.session(id),
     queryFn: () => authorized((token) => api.session(token, id)),
   });
+  // The exact place is for the host and approved players of an active game.
+  const placeAccess =
+    !!session.data &&
+    (session.data.viewerRole === 'host' || session.data.viewerRole === 'participant') &&
+    (session.data.lifecycle === 'draft' || session.data.lifecycle === 'published');
   const location = useQuery({
     queryKey: hostingKeys.location(id),
     queryFn: () => authorized((token) => api.location(token, id)),
-    enabled: showAddress,
+    enabled: showAddress && placeAccess,
   });
+  useEffect(() => {
+    // Access ended (seat lost, block, cancellation): forget the address.
+    if (session.data && !placeAccess)
+      queryClient.removeQueries({ queryKey: hostingKeys.location(id) });
+  }, [session.data, placeAccess, queryClient, id]);
   const catalogue = useQuery({
     queryKey: hostingKeys.formats,
     queryFn: () => authorized((token) => api.formats(token)),
@@ -809,11 +821,7 @@ export function SessionScreen({ id }: { id: string }) {
             label={t('hosting.session.showAddress')}
             onPress={() => setShowAddress(true)}
           />
-          {location.data ? (
-            <InfoRow testID="session-address" icon="map-marker">
-              {t('hosting.session.address', { address: location.data.address })}
-            </InfoRow>
-          ) : null}
+          {location.data ? <ExactPlace location={location.data} /> : null}
         </Card>
       ) : null}
       {(isHost || approved) && s.lifecycle !== 'draft' ? (
@@ -857,11 +865,7 @@ export function SessionScreen({ id }: { id: string }) {
                 label={t('hosting.session.showAddress')}
                 onPress={() => setShowAddress(true)}
               />
-              {location.data ? (
-                <InfoRow testID="session-address" icon="map-marker">
-                  {t('hosting.session.address', { address: location.data.address })}
-                </InfoRow>
-              ) : null}
+              {location.data ? <ExactPlace location={location.data} /> : null}
               <Button
                 testID="session-cancel"
                 variant="danger"
@@ -874,8 +878,32 @@ export function SessionScreen({ id }: { id: string }) {
           ) : null}
         </Card>
       ) : null}
+      {s.lifecycle !== 'draft' ? <SafetyCard session={s} /> : null}
       <ErrorText message={error} />
     </Screen>
+  );
+}
+
+/**
+ * Exact address for the host and approved players, with the map in the
+ * device's maps app or browser (no map key, nothing stored).
+ */
+function ExactPlace({ location }: { location: SessionLocation }) {
+  const { t } = useTranslation();
+  const url = `https://www.google.com/maps/search/?api=1&query=${location.latitude},${location.longitude}`;
+  return (
+    <>
+      <InfoRow testID="session-address" icon="map-marker">
+        {t('hosting.session.address', { address: location.address })}
+      </InfoRow>
+      <Button
+        testID="session-open-map"
+        variant="secondary"
+        icon="map-outline"
+        label={t('hosting.session.openMap')}
+        onPress={() => void Linking.openURL(url)}
+      />
+    </>
   );
 }
 

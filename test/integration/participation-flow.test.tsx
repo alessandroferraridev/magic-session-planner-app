@@ -315,6 +315,8 @@ describe('participation flow', () => {
 
     await user.press(screen.getByRole('button', { name: 'Leave the game' }));
     expect(await screen.findByRole('button', { name: 'Request a seat' })).toBeOnTheScreen();
+    // Access ended: the exact address is gone.
+    expect(screen.queryByText('Address: Via Roma 1, Milan')).not.toBeOnTheScreen();
   });
 
   it('lets the host approve and reject requests', async () => {
@@ -368,6 +370,83 @@ describe('participation flow', () => {
       decision: 'reject',
       expectedVersion: 4,
     });
+  });
+
+  it('sends a table preference and lets the host place the player', async () => {
+    const groups = [
+      { index: 1, size: 2, teams: [], roles: [], assigned: 1, readiness: 'waiting-for-players' },
+      { index: 2, size: 2, teams: [], roles: [], assigned: 0, readiness: 'waiting-for-players' },
+    ];
+    routes[`GET ${BASE}`] = () => ({ status: 200, body: session({ groups }) });
+    routes[`POST ${BASE}/requests`] = () => ({
+      status: 200,
+      body: session({ groups, viewerRole: 'requester', ownParticipation: own('pending') }),
+    });
+    await renderScreen(<SessionScreen id="session-1" />);
+    const user = userEvent.setup();
+    await user.press(await screen.findByTestId('seat-preference-table-2'));
+    await user.press(screen.getByRole('button', { name: 'Request a seat' }));
+    await screen.findByText('Waiting for the host');
+    expect(calls.find((c) => c.key === `POST ${BASE}/requests`)?.body).toEqual({
+      expectedVersion: 3,
+      preferredGroupIndex: 2,
+    });
+  });
+
+  it('lets the host place a player at another table when approving', async () => {
+    const groups = [
+      {
+        index: 1,
+        size: 2,
+        teams: [
+          { index: 1, size: 1 },
+          { index: 2, size: 1 },
+        ],
+        roles: [],
+        assigned: 1,
+        readiness: 'needs-assignments',
+      },
+      { index: 2, size: 2, teams: [], roles: [], assigned: 0, readiness: 'waiting-for-players' },
+    ];
+    const pending = {
+      ...participant('2', 'Liliana', 'pending'),
+      preference: { groupIndex: 2, teamIndex: null, role: null },
+    };
+    routes[`GET ${BASE}`] = () => ({
+      status: 200,
+      body: session({
+        viewerRole: 'host',
+        groups,
+        venue: { id: 'v', name: 'Store', category: 'home' },
+      }),
+    });
+    routes[`GET ${BASE}/participants`] = () => ({
+      status: 200,
+      body: {
+        viewerRole: 'host',
+        participants: [participant('1', 'Jace', 'approved', true), pending],
+      },
+    });
+    routes[`PATCH ${BASE}/requests/2`] = () => ({
+      status: 200,
+      body: {
+        participation: participant('2', 'Liliana', 'approved'),
+        session: session({ viewerRole: 'host', groups, version: 4 }),
+      },
+    });
+    await renderScreen(<SessionScreen id="session-1" />);
+    const user = userEvent.setup();
+    expect(await screen.findByText('Liliana · Table 2')).toBeOnTheScreen();
+    await user.press(screen.getByTestId('request-0-place-table-1'));
+    await user.press(screen.getByTestId('request-0-place-team-2'));
+    await user.press(screen.getByTestId('request-0-approve'));
+    await waitFor(() =>
+      expect(calls.find((c) => c.key === `PATCH ${BASE}/requests/2`)?.body).toEqual({
+        decision: 'approve',
+        expectedVersion: 3,
+        assignment: { groupIndex: 1, teamIndex: 2, role: null },
+      }),
+    );
   });
 
   it('lists games the player is in and requests waiting for approval', async () => {

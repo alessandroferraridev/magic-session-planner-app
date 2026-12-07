@@ -83,6 +83,18 @@ describe('Google redirect sign-in (web)', () => {
     });
   });
 
+  it('carries the account deletion purpose across the redirect', async () => {
+    const { env } = redirectEnv();
+    await createGoogleRedirectSignIn(env).redirect?.('web-id', 'nonce-1', {
+      ...pending,
+      purpose: 'delete',
+    });
+    expect(consumeGoogleRedirect('#state=state-1&id_token=jwt-1', env)).toEqual({
+      kind: 'ok',
+      result: { ...pending, purpose: 'delete', idToken: 'jwt-1' },
+    });
+  });
+
   it.each([
     ['a wrong state', '#state=other&id_token=jwt-1', 'ERR_SIGN_IN_FAILED', 0],
     ['a cancelled consent', '#state=state-1&error=access_denied', 'ERR_CANCELLED', 0],

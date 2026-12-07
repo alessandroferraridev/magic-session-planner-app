@@ -22,6 +22,8 @@ export interface PendingGoogleRedirect {
   transactionId: string;
   codeVerifier: string;
   installationId: string;
+  /** Account deletion proof instead of a sign-in. */
+  purpose?: 'delete';
 }
 
 /** Provider boundary: Android Credential Manager, or the web redirect. */
@@ -138,6 +140,44 @@ export class AuthClient {
   /** Web: finishes the sign-in with the ID token returned by Google's redirect. */
   async completeGoogleRedirect(result: PendingGoogleRedirect & { idToken: string }): Promise<void> {
     await this.accept(await this.api.exchange('google', result));
+  }
+
+  /**
+   * Deletes the account after a fresh proof of a linked provider. On the web
+   * the Google proof leaves the page ('redirected'); the /auth/google route
+   * then calls completeDeletionRedirect.
+   */
+  async deleteAccount(provider: ProviderId): Promise<'deleted' | 'redirected'> {
+    const installationId = await this.secrets.installationId();
+    const { verifier, challenge } = await this.secrets.codeVerifier();
+    const start = await this.authorized((token) =>
+      this.api.startDeletion(token, provider, {
+        installationId,
+        platform: this.config.platform,
+        codeChallenge: challenge,
+      }),
+    );
+    const pending = { transactionId: start.transactionId, codeVerifier: verifier, installationId };
+    if (provider === 'google' && this.google.redirect) {
+      await this.google.redirect(this.config.googleWebClientId, start.nonce, {
+        ...pending,
+        purpose: 'delete',
+      });
+      return 'redirected';
+    }
+    const proofs = await this.collectProofs(start, [provider]);
+    await this.authorized((token) => this.api.deleteMe(token, { ...pending, provider, ...proofs }));
+    await this.endSession();
+    return 'deleted';
+  }
+
+  /** Web: finishes an account deletion with Google's redirect answer. */
+  async completeDeletionRedirect(result: PendingGoogleRedirect & { idToken: string }) {
+    const { idToken, purpose: _purpose, ...pending } = result;
+    await this.authorized((token) =>
+      this.api.deleteMe(token, { ...pending, provider: 'google', proofs: { google: { idToken } } }),
+    );
+    await this.endSession();
   }
 
   /** Apple: native on iOS; system browser plus completion code on Android. */

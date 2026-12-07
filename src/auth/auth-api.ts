@@ -10,6 +10,8 @@ export type IdentityList = Schemas['IdentityListDto'];
 export type StartResponse = Schemas['AuthStartResponseDto'];
 export type ProviderId = 'google' | 'apple';
 export type IdentityChange = Schemas['IdentityChangeRequestDto'];
+export type DeleteAccount = Schemas['DeleteAccountRequestDto'];
+export type DeletionResult = Schemas['DeletionResultDto'];
 
 export interface StartInput {
   installationId: string;
@@ -38,6 +40,7 @@ const ROUTES = {
   identityStart: '/v1/me/identities/{provider}/start',
   identityLink: '/v1/me/identities/{provider}/link',
   identity: '/v1/me/identities/{provider}',
+  deletionStart: '/v1/me/deletion/{provider}/start',
 } as const satisfies Record<string, keyof paths>;
 
 const withParam = (route: string, name: string, value: string) =>
@@ -145,6 +148,28 @@ export function createAuthApi(baseUrl: string | null) {
           accessToken,
         }),
         ['identities'],
+      );
+    },
+    async startDeletion(accessToken: string, provider: ProviderId, input: StartInput) {
+      return ensureObject<StartResponse>(
+        await requestJson(baseUrl, withParam(ROUTES.deletionStart, 'provider', provider), {
+          method: 'POST',
+          body: input,
+          accessToken,
+        }),
+        ['transactionId', 'nonce', 'expiresAt'],
+      );
+    },
+    /** Deletes the account; access ends at once (DELETE /me). */
+    async deleteMe(accessToken: string, input: DeleteAccount) {
+      return ensureObject<DeletionResult>(
+        await requestJson(baseUrl, ROUTES.me, {
+          method: 'DELETE',
+          body: input,
+          accessToken,
+          acceptStatuses: [200],
+        }),
+        ['requestId', 'status'],
       );
     },
     async unlink(accessToken: string, provider: ProviderId, input: IdentityChange) {
