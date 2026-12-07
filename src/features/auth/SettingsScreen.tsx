@@ -21,6 +21,7 @@ import { apiBaseUrl } from '@/config/env';
 import { identityErrorMessage } from './auth-errors';
 import { spacing, typography, useColors } from '@/theme/tokens';
 import { PushSetting } from '@/features/inbox/PushSetting';
+import { DeleteAccount } from '@/features/safety/DeleteAccount';
 
 /** Language, signed-in devices, linked providers and sign-out. */
 const PLATFORM_ICONS = { android: 'android', ios: 'apple', web: 'web' } as const;
@@ -97,6 +98,14 @@ function SignedInSettings({ userId }: { userId: string }) {
         icon="map-marker-radius-outline"
         title={t('hosting.links.venues')}
         subtitle={t('home.venuesHint')}
+      />
+      <ListRow
+        href="/blocks"
+        testID="blocks-link"
+        icon="account-cancel-outline"
+        tone="neutral"
+        title={t('safety.listTitle')}
+        subtitle={t('safety.linkHint')}
       />
       <SectionTitle icon="cog-outline">{t('settingsScreen.title')}</SectionTitle>
       <Card>
@@ -203,6 +212,7 @@ function SignedInSettings({ userId }: { userId: string }) {
         title={t('auth.serverStatus')}
         subtitle={t('home.statusHint')}
       />
+      <DeleteAccount provider={linked[0]} />
     </Screen>
   );
 }

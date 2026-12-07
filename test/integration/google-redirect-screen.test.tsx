@@ -20,9 +20,9 @@ jest.mock('expo-router', () => {
 
 const pending = { transactionId: 'tx-1', codeVerifier: 'v-1', installationId: 'i-1' };
 
-function setup(exchange: () => Promise<unknown>) {
+function setup(exchange: () => Promise<unknown>, refreshToken: string | null = null) {
   const api = { exchange: jest.fn(exchange) } as unknown as AuthApi;
-  let stored: string | null = null;
+  let stored = refreshToken;
   const client = new AuthClient(
     api,
     { signIn: jest.fn(), signOut: async () => undefined },
@@ -70,6 +70,36 @@ describe('Google web return route', () => {
     expect(consume).toHaveBeenCalledTimes(1);
     expect(api.exchange).toHaveBeenCalledTimes(1);
     expect(client.getState()).toMatchObject({ status: 'signed-in', userId: 'user-1' });
+  });
+
+  it('finishes an account deletion and signs out', async () => {
+    // After the page came back, the session continues from the stored refresh token.
+    const { api, client } = setup(async () => {
+      throw new Error('no exchange for a deletion');
+    }, 'r-1');
+    const deleteMe = jest.fn(async () => ({ requestId: 'req-1', status: 'deleted' }));
+    Object.assign(api, {
+      refresh: jest.fn(async () => ({
+        accessToken: 'a-2',
+        accessTokenExpiresAt: '',
+        refreshToken: 'r-2',
+        refreshTokenExpiresAt: '',
+        user: { id: 'user-1', onboardingComplete: true },
+      })),
+      deleteMe,
+    });
+    await show(client, {
+      kind: 'ok',
+      result: { ...pending, purpose: 'delete', idToken: 'jwt' },
+    });
+    expect(await screen.findByTestId('redirect')).toHaveTextContent('/');
+    expect(api.exchange).not.toHaveBeenCalled();
+    expect(deleteMe).toHaveBeenCalledWith('a-2', {
+      ...pending,
+      provider: 'google',
+      proofs: { google: { idToken: 'jwt' } },
+    });
+    expect(client.getState()).toEqual({ status: 'signed-out' });
   });
 
   it('explains a rejected exchange and returns to sign-in on request', async () => {

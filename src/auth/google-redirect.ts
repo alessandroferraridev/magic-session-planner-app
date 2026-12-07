@@ -104,6 +104,7 @@ export function consumeGoogleRedirect(hash: string, env: RedirectEnv): RedirectO
       transactionId: pending.transactionId,
       codeVerifier: pending.codeVerifier,
       installationId: pending.installationId,
+      ...(pending.purpose === 'delete' ? { purpose: 'delete' as const } : {}),
       idToken,
     },
   };

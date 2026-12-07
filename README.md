@@ -123,6 +123,16 @@ Rules: [delivery-and-recovery.md](https://github.com/alessandroferraridev/magic-
 - **Build config**: `extra.eas.projectId` (Expo project, public) in `app.config.ts`; `GOOGLE_SERVICES_FILE` points to the Firebase config, which the APK workflow writes from the `GOOGLE_SERVICES_JSON_STAGING` secret (the file is never committed). Builds without it work but cannot receive push (E2E builds).
 - **Tests**: `test/integration/inbox-flow.test.tsx` (inbox, read, older pages, push on/off/denied, snapshot, push events, command settled by push).
 
+## Blocking, account deletion and the exact place (roadmap step 5)
+
+Rules: [product-scope.md](https://github.com/alessandroferraridev/magic-session-planner-docs/blob/dev/product-scope.md) ("Blocking", account deletion). Code in `src/features/safety`, clients in `src/api/blocks-api.ts` and `src/auth`.
+
+- **Block** (game detail, "Safety", for published games): the host, and for the host and approved players the other approved players; never the viewer. The confirmation explains the effect for the case (host blocks a player, player blocks the host, two players). `PUT /v1/me/blocks/:userId`; after blocking the host the app leaves the game, which is now hidden.
+- **Blocked users** (Profile → Blocked users, `/blocks`): newest first, "Show older", "Unblock" with confirmation (`DELETE`); seats and addresses are not restored.
+- **Delete account** (bottom of Profile): explains the effects, then proves a linked provider (`POST /v1/me/deletion/:provider/start`, fresh Google proof bound to the nonce) and calls `DELETE /v1/me`; access ends at once and the app returns to sign-in. On the web the Google proof is a full-page redirect: the pending proof carries `purpose: 'delete'` and `/auth/google` finishes the deletion.
+- **Exact place**: the host and approved players see the address and "Open in maps" (Google Maps URL with the coordinates, opened in the maps app or browser; no map key, nothing stored).
+- **Tests**: `test/integration/safety-flow.test.tsx`, deletion cases in `test/unit/auth-client.test.ts`, `test/unit/web-target.test.tsx` and `test/integration/google-redirect-screen.test.tsx`.
+
 ## Session games and scoreboard (roadmap step 5c)
 
 Rules: [scoreboard.md](https://github.com/alessandroferraridev/magic-session-planner-docs/blob/dev/scoreboard.md). Code in `src/features/scoreboard`, client in `src/api/scoreboard-api.ts`, routes `/sessions/[id]/games/new` and `/sessions/[id]/games/[gameId]`.

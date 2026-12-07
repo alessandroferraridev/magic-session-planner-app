@@ -165,3 +165,90 @@ describe('AuthClient', () => {
     expect(client.getState()).toMatchObject({ onboardingComplete: true });
   });
 });
+
+describe('AuthClient account deletion', () => {
+  it('proves the provider, deletes and signs out', async () => {
+    const { client, api, google, storedToken } = setup('refresh-0');
+    Object.assign(api, {
+      startDeletion: jest.fn(async () => ({
+        transactionId: 'tx-9',
+        nonce: 'nonce-9',
+        expiresAt: '',
+      })),
+      deleteMe: jest.fn(async () => ({ requestId: 'req-1', status: 'deleted' })),
+    });
+    await client.restore();
+    await expect(client.deleteAccount('google')).resolves.toBe('deleted');
+    expect(api.startDeletion).toHaveBeenCalledWith('access-2', 'google', {
+      installationId: 'install-1',
+      platform: 'android',
+      codeChallenge: 'challenge-1',
+    });
+    expect(google.signIn).toHaveBeenCalledWith('web-id', 'nonce-9');
+    expect(api.deleteMe).toHaveBeenCalledWith('access-2', {
+      transactionId: 'tx-9',
+      codeVerifier: 'verifier-1',
+      installationId: 'install-1',
+      provider: 'google',
+      proofs: { google: { idToken: 'google-id-token' } },
+    });
+    expect(storedToken()).toBeNull();
+    expect(client.getState()).toEqual({ status: 'signed-out' });
+  });
+
+  it('keeps the session when the deletion is refused', async () => {
+    const { client, api } = setup('refresh-0');
+    Object.assign(api, {
+      startDeletion: jest.fn(async () => ({
+        transactionId: 'tx-9',
+        nonce: 'nonce-9',
+        expiresAt: '',
+      })),
+      deleteMe: jest.fn(async () => {
+        throw new ApiError('http', 400, 'AUTH_TRANSACTION_INVALID');
+      }),
+    });
+    await client.restore();
+    await expect(client.deleteAccount('google')).rejects.toThrow(ApiError);
+    expect(client.getState()).toMatchObject({ status: 'signed-in' });
+  });
+
+  it('on the web, leaves for Google and finishes on return', async () => {
+    const { client, api, google } = setup('refresh-0');
+    const redirect = jest.fn(async () => undefined);
+    Object.assign(google, { redirect });
+    Object.assign(api, {
+      startDeletion: jest.fn(async () => ({
+        transactionId: 'tx-9',
+        nonce: 'nonce-9',
+        expiresAt: '',
+      })),
+      deleteMe: jest.fn(async () => ({ requestId: 'req-1', status: 'deleted' })),
+    });
+    await client.restore();
+    await expect(client.deleteAccount('google')).resolves.toBe('redirected');
+    expect(redirect).toHaveBeenCalledWith('web-id', 'nonce-9', {
+      transactionId: 'tx-9',
+      codeVerifier: 'verifier-1',
+      installationId: 'install-1',
+      purpose: 'delete',
+    });
+    expect(api.deleteMe).not.toHaveBeenCalled();
+
+    await client.completeDeletionRedirect({
+      transactionId: 'tx-9',
+      codeVerifier: 'verifier-1',
+      installationId: 'install-1',
+      purpose: 'delete',
+      idToken: 'web-id-token',
+    });
+    expect(api.deleteMe).toHaveBeenCalledWith('access-2', {
+      transactionId: 'tx-9',
+      codeVerifier: 'verifier-1',
+      installationId: 'install-1',
+      provider: 'google',
+      proofs: { google: { idToken: 'web-id-token' } },
+    });
+    expect(client.getState()).toEqual({ status: 'signed-out' });
+  });
+});

@@ -26,7 +26,11 @@ export function GoogleRedirectScreen({ consume }: { consume: () => RedirectOutco
   useEffect(() => {
     if (outcome?.kind !== 'ok' || started.current) return;
     started.current = true;
-    client.completeGoogleRedirect(outcome.result).then(
+    const finish =
+      outcome.result.purpose === 'delete'
+        ? client.completeDeletionRedirect(outcome.result)
+        : client.completeGoogleRedirect(outcome.result);
+    finish.then(
       () => setExchange('done'),
       (e: unknown) => setExchange({ error: signInErrorMessage(e, t) ?? t('auth.errors.failed') }),
     );
