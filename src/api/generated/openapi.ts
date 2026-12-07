@@ -1353,7 +1353,7 @@ export interface components {
       note?: string;
     };
     FormatCatalogueDto: {
-      /** @example 2026-11-27.1 */
+      /** @example 2026-12-07.1 */
       revision: string;
       /** @example 1 */
       schemaVersion: number;
