@@ -327,6 +327,13 @@ const en = {
         'Nothing is confirmed yet. Check the result when you want; the app does not check on its own.',
       check: 'Check result',
     },
+    slot: {
+      preference: 'Where would you like to play? (optional)',
+      placement: 'Place at',
+      any: 'No preference',
+      team: 'Team',
+      role: 'Role',
+    },
     mine: {
       playing: 'Playing',
       playingEmpty: 'You have no confirmed seats.',
@@ -858,6 +865,13 @@ const it: Translation = {
       explain:
         "Non c'è ancora nulla di confermato. Controlla il risultato quando vuoi; l'app non controlla da sola.",
       check: 'Controlla il risultato',
+    },
+    slot: {
+      preference: 'Dove vorresti giocare? (facoltativo)',
+      placement: 'Assegna a',
+      any: 'Nessuna preferenza',
+      team: 'Squadra',
+      role: 'Ruolo',
     },
     mine: {
       playing: 'Giochi',

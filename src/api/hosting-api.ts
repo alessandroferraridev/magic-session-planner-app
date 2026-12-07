@@ -22,6 +22,8 @@ export type Participant = Schemas['ParticipantDto'];
 export type ParticipantList = Schemas['ParticipantListDto'];
 export type ParticipationResult = Schemas['ParticipationResultDto'];
 export type Decision = Schemas['DecideRequestDto']['decision'];
+export type SeatPreference = Omit<Schemas['RequestSeatDto'], 'expectedVersion'>;
+export type SlotAssignment = Schemas['SlotDto'];
 export type MySessionsRole = 'hosted' | 'requested' | 'confirmed';
 
 /**
@@ -195,12 +197,18 @@ export function createHostingApi(baseUrl: string | null) {
       return object<Schemas['SessionListDto']>(body, 'sessions').sessions;
     },
     /** Ask for one seat; a pending request never reserves it. */
-    async requestSeat(token: string, id: string, idempotencyKey: string, expectedVersion: number) {
+    async requestSeat(
+      token: string,
+      id: string,
+      idempotencyKey: string,
+      expectedVersion: number,
+      preference: SeatPreference = {},
+    ) {
       return reply<Session>(
         await requestJson(baseUrl, withId(ROUTES.requests, id), {
           method: 'POST',
           accessToken: token,
-          body: { expectedVersion },
+          body: { expectedVersion, ...preference },
           headers: { 'Idempotency-Key': idempotencyKey },
           acceptStatuses: [200, 202],
         }),
@@ -231,6 +239,7 @@ export function createHostingApi(baseUrl: string | null) {
       idempotencyKey: string,
       decision: Decision,
       expectedVersion: number,
+      assignment?: SlotAssignment,
     ) {
       const route = withId(ROUTES.request, id).replace(
         '{requestId}',
@@ -240,7 +249,7 @@ export function createHostingApi(baseUrl: string | null) {
         await requestJson(baseUrl, route, {
           method: 'PATCH',
           accessToken: token,
-          body: { decision, expectedVersion },
+          body: { decision, expectedVersion, ...(assignment ? { assignment } : {}) },
           headers: { 'Idempotency-Key': idempotencyKey },
           acceptStatuses: [200, 202],
         }),

@@ -680,11 +680,21 @@ export function SessionScreen({ id }: { id: string }) {
     queryKey: hostingKeys.session(id),
     queryFn: () => authorized((token) => api.session(token, id)),
   });
+  // The exact place is for the host and approved players of an active game.
+  const placeAccess =
+    !!session.data &&
+    (session.data.viewerRole === 'host' || session.data.viewerRole === 'participant') &&
+    (session.data.lifecycle === 'draft' || session.data.lifecycle === 'published');
   const location = useQuery({
     queryKey: hostingKeys.location(id),
     queryFn: () => authorized((token) => api.location(token, id)),
-    enabled: showAddress,
+    enabled: showAddress && placeAccess,
   });
+  useEffect(() => {
+    // Access ended (seat lost, block, cancellation): forget the address.
+    if (session.data && !placeAccess)
+      queryClient.removeQueries({ queryKey: hostingKeys.location(id) });
+  }, [session.data, placeAccess, queryClient, id]);
   const catalogue = useQuery({
     queryKey: hostingKeys.formats,
     queryFn: () => authorized((token) => api.formats(token)),
