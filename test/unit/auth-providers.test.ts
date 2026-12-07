@@ -6,8 +6,14 @@ import {
   type AuthProvider,
 } from '@/auth/providers';
 
-const GOOGLE: AuthProvider = { id: 'google', flows: { android: 'native', ios: 'native' } };
-const APPLE: AuthProvider = { id: 'apple', flows: { android: 'browser', ios: 'native' } };
+const GOOGLE: AuthProvider = {
+  id: 'google',
+  flows: { android: 'native', ios: 'native', web: 'web' },
+};
+const APPLE: AuthProvider = {
+  id: 'apple',
+  flows: { android: 'browser', ios: 'native', web: 'unavailable' },
+};
 
 describe('build-supported providers', () => {
   it('defaults to Google only (Apple capability disabled)', () => {
