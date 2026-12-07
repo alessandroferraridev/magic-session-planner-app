@@ -791,9 +791,14 @@ export interface components {
     };
     SignInFlowsDto: {
       /** @enum {string} */
-      android: 'native' | 'browser';
+      android: 'native' | 'browser' | 'web' | 'unavailable';
       /** @enum {string} */
-      ios: 'native' | 'browser';
+      ios: 'native' | 'browser' | 'web' | 'unavailable';
+      /**
+       * @description Web app flow; `unavailable` hides the provider on web
+       * @enum {string}
+       */
+      web: 'native' | 'browser' | 'web' | 'unavailable';
     };
     AuthProviderDto: {
       /**
@@ -914,7 +919,7 @@ export interface components {
        */
       installationId: string;
       /** @enum {string} */
-      platform: 'android' | 'ios';
+      platform: 'android' | 'ios' | 'web';
       /** @description base64url(SHA-256(codeVerifier)), 43 characters; the verifier stays on the device */
       codeChallenge: string;
     };
@@ -972,7 +977,7 @@ export interface components {
       /** Format: uuid */
       id: string;
       /** @enum {string} */
-      platform: 'android' | 'ios';
+      platform: 'android' | 'ios' | 'web';
       /** Format: date-time */
       createdAt: string;
       /** Format: date-time */
@@ -998,7 +1003,7 @@ export interface components {
        */
       installationId: string;
       /** @enum {string} */
-      platform: 'android' | 'ios';
+      platform: 'android' | 'ios' | 'web';
       /** @description base64url(SHA-256(codeVerifier)), 43 characters; the verifier stays on the device */
       codeChallenge: string;
       /**

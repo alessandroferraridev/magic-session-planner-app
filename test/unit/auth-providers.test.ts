@@ -6,8 +6,14 @@ import {
   type AuthProvider,
 } from '@/auth/providers';
 
-const GOOGLE: AuthProvider = { id: 'google', flows: { android: 'native', ios: 'native' } };
-const APPLE: AuthProvider = { id: 'apple', flows: { android: 'browser', ios: 'native' } };
+const GOOGLE: AuthProvider = {
+  id: 'google',
+  flows: { android: 'native', ios: 'native', web: 'web' },
+};
+const APPLE: AuthProvider = {
+  id: 'apple',
+  flows: { android: 'browser', ios: 'native', web: 'unavailable' },
+};
 
 describe('build-supported providers', () => {
   it('defaults to Google only (Apple capability disabled)', () => {
@@ -30,6 +36,14 @@ describe('effective providers', () => {
     expect(effectiveAuthProviders([APPLE, GOOGLE], ['google', 'apple'])).toEqual([APPLE, GOOGLE]);
   });
 
+  it('offers on the web only providers with a web flow', () => {
+    expect(effectiveAuthProviders([APPLE, GOOGLE], ['google', 'apple'], 'web')).toEqual([GOOGLE]);
+    expect(effectiveAuthProviders([APPLE, GOOGLE], ['google', 'apple'], 'android')).toEqual([
+      APPLE,
+      GOOGLE,
+    ]);
+  });
+
   it('never shows a provider the API disabled, even if the build supports it', () => {
     expect(effectiveAuthProviders([GOOGLE], ['google', 'apple'])).toEqual([GOOGLE]);
   });
@@ -42,6 +56,18 @@ describe('provider response guard', () => {
         providers: [GOOGLE, { id: 'facebook', flows: GOOGLE.flows }, { id: 'apple' }],
       }),
     ).toEqual([GOOGLE]);
+  });
+
+  it('accepts an older API without web flows, which the web build then hides', () => {
+    const legacy = { id: 'google', flows: { android: 'native', ios: 'native' } };
+    const parsed = parseAuthProviders({ providers: [legacy] });
+    expect(parsed).toEqual([legacy]);
+    expect(effectiveAuthProviders(parsed, ['google'], 'web')).toEqual([]);
+    expect(
+      parseAuthProviders({
+        providers: [{ id: 'google', flows: { android: 'native', ios: 'native', web: 'magic' } }],
+      }),
+    ).toEqual([]);
   });
 
   it.each([null, {}, { providers: 'google' }])('rejects %p', (body) => {

@@ -1,5 +1,5 @@
 import * as Crypto from 'expo-crypto';
-import * as SecureStore from 'expo-secure-store';
+import { secureStorage } from '@/storage/secure-storage';
 
 const INSTALLATION_KEY = 'installation-id';
 const REFRESH_KEY = 'refresh-token';
@@ -24,16 +24,16 @@ export async function createCodeVerifier(): Promise<{ verifier: string; challeng
 
 /** Random per-install identifier, created once and kept in secure storage. */
 export async function getInstallationId(): Promise<string> {
-  const existing = await SecureStore.getItemAsync(INSTALLATION_KEY);
+  const existing = await secureStorage.get(INSTALLATION_KEY);
   if (existing) return existing;
   const id = Crypto.randomUUID();
-  await SecureStore.setItemAsync(INSTALLATION_KEY, id);
+  await secureStorage.set(INSTALLATION_KEY, id);
   return id;
 }
 
-/** The refresh token lives only in secure storage; access tokens only in memory. */
+/** The refresh token lives only in device storage; access tokens only in memory. */
 export const refreshTokenStore = {
-  get: () => SecureStore.getItemAsync(REFRESH_KEY),
-  set: (token: string) => SecureStore.setItemAsync(REFRESH_KEY, token),
-  clear: () => SecureStore.deleteItemAsync(REFRESH_KEY),
+  get: () => secureStorage.get(REFRESH_KEY),
+  set: (token: string) => secureStorage.set(REFRESH_KEY, token),
+  clear: () => secureStorage.remove(REFRESH_KEY),
 };

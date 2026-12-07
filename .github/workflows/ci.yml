@@ -69,3 +69,24 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:coverage
+
+  web:
+    name: Web export
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Export the web app with its Content-Security-Policy
+        env:
+          EXPO_PUBLIC_API_BASE_URL: https://msp-api-staging.vercel.app
+        run: npm run build:web
+      - name: Check the single-page output
+        run: |
+          test -f dist/index.html
+          grep -q 'http-equiv="Content-Security-Policy"' dist/index.html
+          grep -q "connect-src 'self' https://msp-api-staging.vercel.app" dist/index.html

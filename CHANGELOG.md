@@ -4,6 +4,10 @@ All notable changes to the Magic Session Planner app. Versions follow [Semantic 
 
 ## [Unreleased]
 
+### Added
+
+- Web version (roadmap step 5b): Expo web export with a Content-Security-Policy limited to the API origin, `vercel.json` for the `msp-web-staging` project, Google sign-in by full-page redirect to `/auth/google`, browser storage, geolocation, date/time inputs and confirmations, centred layout, `Web export` CI job. Requires an API with `WEB_ALLOWED_ORIGINS` and the `web` platform.
+
 ### Changed
 
 - Versioned GitHub Releases now carry their signed APK (`msp-X.Y.Z.apk`), built from the tagged commit; manual runs can attach it to an existing release.

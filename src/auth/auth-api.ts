@@ -13,7 +13,7 @@ export type IdentityChange = Schemas['IdentityChangeRequestDto'];
 
 export interface StartInput {
   installationId: string;
-  platform: 'android' | 'ios';
+  platform: 'android' | 'ios' | 'web';
   codeChallenge: string;
 }
 

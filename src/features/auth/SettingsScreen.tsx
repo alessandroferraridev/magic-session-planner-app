@@ -2,8 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Redirect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
+import { confirmAction } from '@/components/confirm';
 import {
   Card,
   IconTile,
@@ -21,6 +22,8 @@ import { identityErrorMessage } from './auth-errors';
 import { spacing, typography, useColors } from '@/theme/tokens';
 
 /** Language, signed-in devices, linked providers and sign-out. */
+const PLATFORM_ICONS = { android: 'android', ios: 'apple', web: 'web' } as const;
+
 export function SettingsScreen() {
   const state = useAuthState();
   if (state.status !== 'signed-in') return <Redirect href="/" />;
@@ -61,18 +64,14 @@ function SignedInSettings({ userId }: { userId: string }) {
   const linkable = (providers.data ?? []).filter((p) => !linked.includes(p.id)).map((p) => p.id);
   const confirmUnlink = (provider: AuthProviderId) => {
     const remaining = PROVIDER_LABELS[provider === 'google' ? 'apple' : 'google'];
-    Alert.alert(
-      t('settingsScreen.unlinkTitle', { provider: PROVIDER_LABELS[provider] }),
-      t('settingsScreen.unlinkBody', { remaining }),
-      [
-        { text: t('settingsScreen.cancel'), style: 'cancel' },
-        {
-          text: t('settingsScreen.confirmUnlink'),
-          style: 'destructive',
-          onPress: () => unlink.mutate(provider),
-        },
-      ],
-    );
+    confirmAction({
+      title: t('settingsScreen.unlinkTitle', { provider: PROVIDER_LABELS[provider] }),
+      message: t('settingsScreen.unlinkBody', { remaining }),
+      cancel: t('settingsScreen.cancel'),
+      confirm: t('settingsScreen.confirmUnlink'),
+      destructive: true,
+      onConfirm: () => unlink.mutate(provider),
+    });
   };
   const revoke = useMutation({
     mutationFn: (id: string) => client.authorized((token) => api.revokeSession(token, id)),
@@ -156,14 +155,11 @@ function SignedInSettings({ userId }: { userId: string }) {
       {(sessions.data?.sessions ?? []).map((s) => (
         <Card key={s.id} testID={`device-${s.id}`}>
           <View style={styles.deviceRow}>
-            <IconTile
-              icon={s.platform === 'ios' ? 'apple' : 'android'}
-              tone={s.current ? 'primary' : 'neutral'}
-            />
+            <IconTile icon={PLATFORM_ICONS[s.platform]} tone={s.current ? 'primary' : 'neutral'} />
             <View style={styles.flex}>
               <Text style={[styles.body, { color: colors.text, fontWeight: '700' }]}>
                 {s.current ? t('settingsScreen.thisDevice') : t('settingsScreen.otherDevice')} ·{' '}
-                {s.platform === 'ios' ? 'iOS' : 'Android'}
+                {t(`settingsScreen.platform.${s.platform}`)}
               </Text>
               <Text style={[styles.caption, { color: colors.textMuted }]}>
                 {t('settingsScreen.lastUsed', { time: format(s.lastUsedAt) })}
