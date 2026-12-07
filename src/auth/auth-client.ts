@@ -17,9 +17,21 @@ export const unavailableApple: AppleSignInAdapter = {
 
 const other = (p: ProviderId): ProviderId => (p === 'google' ? 'apple' : 'google');
 
-/** Native provider boundary (Android Credential Manager today). */
+/** Transaction proof kept across the web redirect to Google and back. */
+export interface PendingGoogleRedirect {
+  transactionId: string;
+  codeVerifier: string;
+  installationId: string;
+}
+
+/** Provider boundary: Android Credential Manager, or the web redirect. */
 export interface GoogleSignInAdapter {
   signIn(serverClientId: string, nonce: string): Promise<string>;
+  /**
+   * Web only (web.md): leaves the page for Google's sign-in; the ID token
+   * comes back to the /auth/google route, which calls completeGoogleRedirect.
+   */
+  redirect?(serverClientId: string, nonce: string, pending: PendingGoogleRedirect): Promise<void>;
   signOut(): Promise<void>;
 }
 
@@ -60,7 +72,7 @@ export class AuthClient {
     private readonly secrets: DeviceSecrets,
     private readonly config: {
       googleWebClientId: string;
-      platform: 'android' | 'ios';
+      platform: 'android' | 'ios' | 'web';
       /** Fixed app return route registered on the API (APPLE_APP_RETURN_URL). */
       appleReturnUrl?: string;
     },
@@ -114,14 +126,18 @@ export class AuthClient {
       platform: this.config.platform,
       codeChallenge: challenge,
     });
+    const pending = { transactionId: start.transactionId, codeVerifier: verifier, installationId };
+    if (this.google.redirect) {
+      await this.google.redirect(this.config.googleWebClientId, start.nonce, pending);
+      return;
+    }
     const idToken = await this.google.signIn(this.config.googleWebClientId, start.nonce);
-    const tokens = await this.api.exchange('google', {
-      transactionId: start.transactionId,
-      codeVerifier: verifier,
-      installationId,
-      idToken,
-    });
-    await this.accept(tokens);
+    await this.accept(await this.api.exchange('google', { ...pending, idToken }));
+  }
+
+  /** Web: finishes the sign-in with the ID token returned by Google's redirect. */
+  async completeGoogleRedirect(result: PendingGoogleRedirect & { idToken: string }): Promise<void> {
+    await this.accept(await this.api.exchange('google', result));
   }
 
   /** Apple: native on iOS; system browser plus completion code on Android. */

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import type { components, paths } from '@/api/generated/openapi';
 import { ApiError, getJson } from '@/api/http-client';
 
@@ -8,7 +9,7 @@ export type AuthProvider = components['schemas']['AuthProviderDto'];
 export type AuthProviderId = AuthProvider['id'];
 
 const PROVIDER_IDS: readonly AuthProviderId[] = ['google', 'apple'];
-const FLOWS = ['native', 'browser'] as const;
+const FLOWS = ['native', 'browser', 'web', 'unavailable'] as const;
 const PROVIDERS_PATH = '/v1/auth/providers' satisfies keyof paths;
 
 const isProviderId = (v: unknown): v is AuthProviderId =>
@@ -31,16 +32,26 @@ export function parseAuthProviders(body: unknown): AuthProvider[] {
   if (!Array.isArray(providers)) throw new ApiError('invalid-response');
   return providers.filter(
     (p): p is AuthProvider =>
-      isProviderId(p?.id) && isFlow(p?.flows?.android) && isFlow(p?.flows?.ios),
+      isProviderId(p?.id) &&
+      isFlow(p?.flows?.android) &&
+      isFlow(p?.flows?.ios) &&
+      // Older APIs list no web flow; the web build then offers nothing.
+      (p?.flows?.web === undefined || isFlow(p.flows.web)),
   );
 }
 
-/** Server-enabled providers this build supports, in the server's order. */
+/**
+ * Server-enabled providers this build supports, in the server's order. The
+ * web build offers only providers with a web flow (web.md).
+ */
 export function effectiveAuthProviders(
   server: readonly AuthProvider[],
   build: readonly AuthProviderId[] = buildAuthProviders(),
+  platform: string = Platform.OS,
 ): AuthProvider[] {
-  return server.filter((p) => build.includes(p.id));
+  return server.filter(
+    (p) => build.includes(p.id) && (platform !== 'web' || p.flows.web === 'web'),
+  );
 }
 
 export async function fetchAuthProviders(

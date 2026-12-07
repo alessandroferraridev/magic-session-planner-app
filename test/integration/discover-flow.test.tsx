@@ -23,6 +23,7 @@ jest.mock('expo-router', () => ({
 jest.mock('@/config/env', () => ({ apiBaseUrl: 'https://api.test' }));
 jest.mock('expo-location', () => ({}));
 jest.mock('@/features/discovery/device-location', () => ({
+  canOpenLocationSettings: true,
   openLocationSettings: () => mockOpenSettings(),
 }));
 

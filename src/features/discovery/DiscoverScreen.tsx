@@ -25,6 +25,7 @@ import { formatWhen, hostingKeys } from '@/features/hosting/HostingScreens';
 import { hostingErrorMessage } from '@/features/hosting/hosting-errors';
 import { elevation, radius, spacing, typography, useColors } from '@/theme/tokens';
 import {
+  canOpenLocationSettings,
   currentPosition,
   openLocationSettings,
   type LocationOutcome,
@@ -262,14 +263,19 @@ export function DiscoverScreen({
 
       {location.status === 'denied' ? (
         <Card testID="discover-location-denied">
-          <Notice tone="warning" message={t('discover.denied')} />
-          <Button
-            testID="discover-open-settings"
-            variant="secondary"
-            icon="cog-outline"
-            label={t('discover.openSettings')}
-            onPress={() => void openLocationSettings()}
+          <Notice
+            tone="warning"
+            message={t(canOpenLocationSettings ? 'discover.denied' : 'discover.deniedWeb')}
           />
+          {canOpenLocationSettings ? (
+            <Button
+              testID="discover-open-settings"
+              variant="secondary"
+              icon="cog-outline"
+              label={t('discover.openSettings')}
+              onPress={() => void openLocationSettings()}
+            />
+          ) : null}
         </Card>
       ) : null}
       {location.status === 'unavailable' ? (
