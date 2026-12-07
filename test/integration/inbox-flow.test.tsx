@@ -264,11 +264,51 @@ describe('inbox and push', () => {
       expect(calls.some((c) => c.key === 'PUT /v1/me/push-devices/install-1')).toBe(true),
     );
 
-    const before = calls.filter((c) => c.key === 'GET /v1/me/snapshot').length;
-    await act(async () => mockDevice.received?.({ type: 'request.received', session: projection }));
-    await waitFor(() =>
-      expect(calls.filter((c) => c.key === 'GET /v1/me/snapshot').length).toBe(before + 1),
-    );
+    const requests = calls.length;
+    const event = (revision: number, id = 'n-9') => ({
+      eventId: `event-${id}`,
+      scope: 'user',
+      revision,
+      type: 'request.received',
+      notification: {
+        id,
+        type: 'request.received',
+        actorName: 'Chandra',
+        createdAt: '2026-12-07T10:00:00Z',
+      },
+      session: { ...note('x', 'request.received').session, availableSeats: 1, version: 3 },
+    });
+    // A newer event is applied locally: inbox, unread count, lists.
+    queryClient.setQueryData(['session', 'session-1'], {
+      id: 'session-1',
+      title: 'Old title',
+      capacity: 4,
+      availableSeats: 2,
+      confirmedPlayers: 2,
+      version: 2,
+      ownParticipation: null,
+    });
+    await act(async () => mockDevice.received?.(event(8)));
+    const snap = queryClient.getQueryData<{
+      inbox: { unreadCount: number; items: { id: string }[] };
+    }>(['snapshot']);
+    expect(snap?.inbox.unreadCount).toBe(2);
+    expect(snap?.inbox.items[0]?.id).toBe('n-9');
+    expect(queryClient.getQueryData(['session', 'session-1'])).toMatchObject({
+      title: 'Commander night',
+      availableSeats: 1,
+      confirmedPlayers: 3,
+      version: 3,
+    });
+    // Repeated and older events change nothing.
+    await act(async () => mockDevice.received?.(event(8)));
+    await act(async () => mockDevice.received?.(event(5, 'n-old')));
+    expect(
+      queryClient.getQueryData<{ inbox: { unreadCount: number } }>(['snapshot'])?.inbox.unreadCount,
+    ).toBe(2);
+    // No request per push.
+    expect(calls.slice(requests).map((c) => c.key)).toEqual([]);
+
     await act(async () => mockDevice.opened?.({ invalidate: { resource: 'session', id: 's-9' } }));
     expect(mockPush).toHaveBeenCalledWith('/sessions/s-9');
   });
