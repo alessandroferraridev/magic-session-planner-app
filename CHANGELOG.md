@@ -16,6 +16,10 @@ All notable changes to the Magic Session Planner app. Versions follow [Semantic 
 - Brawl is no longer offered: the API catalogue revision `2026-12-07.1` drops it; test fixtures use Historic instead.
 - Versioned GitHub Releases now carry their signed APK (`msp-X.Y.Z.apk`), built from the tagged commit; manual runs can attach it to an existing release.
 
+### Fixed
+
+- Bottom tab bar tall enough for the icon and its label, with the device bottom inset below it: labels were clipped on web and Android.
+
 ## [0.1.0] - 2026-12-03
 
 First milestone release, covering roadmap steps 1-4. Distributed as the internal staging APK, against the staging API.
