@@ -207,7 +207,12 @@ tags:
 - tapOn:
     id: new-game-add-guest
 - extendedWaitUntil:
-    visible: 'Side 2: Marco \(guest\)'
+    visible: 'Marco \(guest\)'
+    timeout: 30000
+# The sides list sits below the guest form: scroll to it.
+- scrollUntilVisible:
+    element: 'Side 2: Marco \(guest\)'
+    direction: DOWN
     timeout: 30000
 - tapOn:
     id: new-game-start
