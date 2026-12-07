@@ -6,6 +6,7 @@ All notable changes to the Magic Session Planner app. Versions follow [Semantic 
 
 ### Added
 
+- Web E2E smoke (roadmap step 5b): Playwright and Chromium against the static export and the API E2E server, with two test accounts: sign-in and onboarding, venue, published game, nearby discovery with a mocked position, seat request and approval, exact address, a scoreboard game. New CI check "Web E2E smoke".
 - Seat preferences and placement: optional table/team/role preference when requesting a seat, host placement when approving; the cached exact address is dropped when access ends.
 - Blocking and account deletion (roadmap step 5): "Safety" on the game detail blocks the host or other players after explaining the effect, Profile → Blocked users with unblock, Profile → Delete account with a fresh Google proof (also on the web through the redirect), "Open in maps" for the exact place. English and Italian. Requires the API block and account deletion routes.
 - Notifications (roadmap step 5): entry and foreground snapshot, in-app inbox with unread count, read on open and older pages, push notifications opt-in from Profile (Expo push, FCM on Android; the APK workflow adds the Firebase config from a secret), pushes are applied locally without extra requests and settle accepted commands, tapping one opens the game. Not on the web, where the inbox remains. Requires the API snapshot, inbox and push-device routes.

@@ -352,4 +352,14 @@ describe('E2E Google adapter', () => {
     expect(e2eAuthEnabled({})).toBe(false);
     expect(e2eAuthEnabled(undefined)).toBe(false);
   });
+
+  it('signs for the web E2E test account when one is set', async () => {
+    const fetchImpl = jest.fn(async () => fakeResponse({ status: 200, body: { idToken: 'tok' } }));
+    const adapter = createE2eGoogleSignIn('http://localhost:3000', fetchImpl as never, () => 'p-1');
+    await adapter.signIn('id', 'nonce-1');
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:3000/v1/e2e/google-id-token',
+      expect.objectContaining({ body: JSON.stringify({ nonce: 'nonce-1', subject: 'p-1' }) }),
+    );
+  });
 });
