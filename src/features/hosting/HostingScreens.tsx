@@ -35,6 +35,11 @@ import { DateTimeField } from '@/components/DateTimeField';
 import { Choice, Stepper } from '@/components/Choice';
 import { Checkbox, TextField } from '@/components/FormControls';
 import { apiBaseUrl } from '@/config/env';
+import {
+  PlayerSessionsSection,
+  PlayersCard,
+  SeatCard,
+} from '@/features/participation/ParticipationScreens';
 import { GamesSection } from '@/features/scoreboard/ScoreboardScreens';
 import { radius, spacing, typography, useColors } from '@/theme/tokens';
 import {
@@ -714,6 +719,12 @@ export function SessionScreen({ id }: { id: string }) {
   const s = session.data;
   const isHost = s.viewerRole === 'host';
   const open = s.lifecycle === 'draft' || s.lifecycle === 'published';
+  const approved = s.viewerRole === 'participant';
+  const setSession = async (updated: Session) => {
+    queryClient.setQueryData(hostingKeys.session(id), updated);
+    await queryClient.invalidateQueries({ queryKey: hostingKeys.mine });
+  };
+  const refresh = () => session.refetch();
   const when = formatWhen(s, language);
   const definition = catalogue.data?.formats.find((f) => f.code === s.format.formatCode);
   const formatLabel = s.format.customLabel ?? definition?.label[language] ?? s.format.formatCode;
@@ -787,9 +798,27 @@ export function SessionScreen({ id }: { id: string }) {
         </InfoRow>
         {s.description ? <Body>{s.description}</Body> : null}
       </Card>
-      {(isHost || s.viewerRole === 'participant') && s.lifecycle !== 'draft' ? (
-        <GamesSection sessionId={s.id} />
+      {!isHost ? <SeatCard session={s} onSession={setSession} onRefresh={refresh} /> : null}
+      {approved && s.lifecycle === 'published' ? (
+        <Card>
+          <Button
+            testID="session-show-address"
+            variant="ghost"
+            icon="map-marker-outline"
+            label={t('hosting.session.showAddress')}
+            onPress={() => setShowAddress(true)}
+          />
+          {location.data ? (
+            <InfoRow testID="session-address" icon="map-marker">
+              {t('hosting.session.address', { address: location.data.address })}
+            </InfoRow>
+          ) : null}
+        </Card>
       ) : null}
+      {(isHost || approved) && s.lifecycle !== 'draft' ? (
+        <PlayersCard session={s} onSession={setSession} onRefresh={refresh} />
+      ) : null}
+      {(isHost || approved) && s.lifecycle !== 'draft' ? <GamesSection sessionId={s.id} /> : null}
       <Notice tone="primary" message={t('hosting.session.privacy')} />
 
       {isHost ? (
@@ -861,6 +890,7 @@ export function HostedSessionsScreen() {
   return (
     <Screen testID="hosted-screen">
       <Title>{t('hosting.mine.title')}</Title>
+      <SectionTitle icon="crown-outline">{t('hosting.mine.hosting')}</SectionTitle>
       {mine.isPending ? <Loading /> : null}
       {mine.error ? <ErrorText message={hostingErrorMessage(mine.error, t)} /> : null}
       {mine.data?.length === 0 ? (
@@ -891,6 +921,7 @@ export function HostedSessionsScreen() {
         label={t('hosting.links.host')}
         onPress={() => router.push('/host')}
       />
+      <PlayerSessionsSection />
     </Screen>
   );
 }

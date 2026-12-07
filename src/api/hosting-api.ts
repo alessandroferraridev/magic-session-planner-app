@@ -17,6 +17,20 @@ export type UpdateSession = Schemas['UpdateSessionRequestDto'];
 export type DiscoverySearch = Schemas['DiscoverySearchRequestDto'];
 export type DiscoveryResult = Schemas['DiscoverySearchResponseDto'];
 export type DiscoveryCard = Schemas['DiscoveryCardDto'];
+export type Operation = Schemas['OperationDto'];
+export type Participant = Schemas['ParticipantDto'];
+export type ParticipantList = Schemas['ParticipantListDto'];
+export type ParticipationResult = Schemas['ParticipationResultDto'];
+export type Decision = Schemas['DecideRequestDto']['decision'];
+export type MySessionsRole = 'hosted' | 'requested' | 'confirmed';
+
+/**
+ * A command answered either with its result or, when the outcome is not ready
+ * within the server wait, with an accepted operation (HTTP 202). An accepted
+ * operation never means the effect happened.
+ */
+export type CommandReply<T> =
+  { kind: 'done'; value: T } | { kind: 'accepted'; operation: Operation };
 
 // Compile-time checks that these routes exist in the generated contract.
 const ROUTES = {
@@ -31,9 +45,21 @@ const ROUTES = {
   location: '/v1/sessions/{id}/location',
   mySessions: '/v1/me/sessions',
   discovery: '/v1/discovery/search',
+  requests: '/v1/sessions/{id}/requests',
+  request: '/v1/sessions/{id}/requests/{requestId}',
+  participation: '/v1/sessions/{id}/participation',
+  participants: '/v1/sessions/{id}/participants',
+  operation: '/v1/me/operations/{id}',
 } as const satisfies Record<string, keyof paths>;
 
 const withId = (route: string, id: string) => route.replace('{id}', encodeURIComponent(id));
+
+function reply<T>(value: unknown, key: string): CommandReply<T> {
+  if (value && typeof value === 'object' && 'operationId' in value) {
+    return { kind: 'accepted', operation: value as Operation };
+  }
+  return { kind: 'done', value: object<T>(value, key) };
+}
 
 function object<T>(value: unknown, key: string): T {
   if (!value || typeof value !== 'object' || !(key in value)) {
@@ -156,11 +182,79 @@ export function createHostingApi(baseUrl: string | null) {
       });
       return object<DiscoveryResult>(body, 'sessions');
     },
-    async mySessions(token: string, status: 'active' | 'history' = 'active') {
-      const body = await requestJson(baseUrl, `${ROUTES.mySessions}?role=hosted&status=${status}`, {
-        accessToken: token,
-      });
+    async mySessions(
+      token: string,
+      status: 'active' | 'history' = 'active',
+      role: MySessionsRole = 'hosted',
+    ) {
+      const body = await requestJson(
+        baseUrl,
+        `${ROUTES.mySessions}?role=${role}&status=${status}`,
+        { accessToken: token },
+      );
       return object<Schemas['SessionListDto']>(body, 'sessions').sessions;
+    },
+    /** Ask for one seat; a pending request never reserves it. */
+    async requestSeat(token: string, id: string, idempotencyKey: string, expectedVersion: number) {
+      return reply<Session>(
+        await requestJson(baseUrl, withId(ROUTES.requests, id), {
+          method: 'POST',
+          accessToken: token,
+          body: { expectedVersion },
+          headers: { 'Idempotency-Key': idempotencyKey },
+          acceptStatuses: [200, 202],
+        }),
+        'id',
+      );
+    },
+    /** Withdraw the own request or seat; safe to repeat. */
+    async withdraw(token: string, id: string) {
+      return object<Session>(
+        await requestJson(baseUrl, withId(ROUTES.participation, id), {
+          method: 'DELETE',
+          accessToken: token,
+          acceptStatuses: [200],
+        }),
+        'id',
+      );
+    },
+    async participants(token: string, id: string) {
+      return object<ParticipantList>(
+        await requestJson(baseUrl, withId(ROUTES.participants, id), { accessToken: token }),
+        'participants',
+      );
+    },
+    async decide(
+      token: string,
+      id: string,
+      requestId: string,
+      idempotencyKey: string,
+      decision: Decision,
+      expectedVersion: number,
+    ) {
+      const route = withId(ROUTES.request, id).replace(
+        '{requestId}',
+        encodeURIComponent(requestId),
+      );
+      return reply<ParticipationResult>(
+        await requestJson(baseUrl, route, {
+          method: 'PATCH',
+          accessToken: token,
+          body: { decision, expectedVersion },
+          headers: { 'Idempotency-Key': idempotencyKey },
+          acceptStatuses: [200, 202],
+        }),
+        'participation',
+      );
+    },
+    /** Explicit check of an accepted command; never called on a timer. */
+    async operation(token: string, operationId: string) {
+      return object<Operation>(
+        await requestJson(baseUrl, withId(ROUTES.operation, operationId), {
+          accessToken: token,
+        }),
+        'operationId',
+      );
     },
   };
 }

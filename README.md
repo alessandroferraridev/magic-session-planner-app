@@ -101,8 +101,17 @@ npm run ios             # expo run:ios (macOS only)
 - **Format picker** (`src/features/hosting/format-setup.ts`): searches the catalogue from `GET /v1/formats` and asks only what the chosen profile needs (bracket, deck supply and proxies, packs per player, devices, required text such as cube name or rules source). It derives the game plan (single game, pods, duel rotation, team match) from the profile layout and the number of players and builds the typed `formatSelection`; the API remains authoritative. Profiles that need a base format or modifiers are not offered yet (10 of 62); every offered profile was checked against the API validator for 1-8 players.
 - **Creation** sends a UUIDv7 `Idempotency-Key` kept for retries of the same input, so a lost response never creates a second draft.
 - **Game detail** (`/sessions/[id]`): status timeline, open seats (capacity − confirmed players), schedule in the venue timezone, city, format and bracket, tables; for the host: "I will (not) play" (`PATCH` with `expectedVersion`; a conflict reloads), publish (fixed bottom bar, then "Your game is live"), show the exact address (`GET …/location`), cancel. Visitors see the city only.
-- **My hosted games** (`/hosted`, tab "My games"); "Host a game" is the Host tab and "My venues" is in the Profile tab.
+- **My games** (`/hosted`, tab "My games"): hosted games, then the games you play in and your requests waiting for approval; "Host a game" is the Host tab and "My venues" is in the Profile tab.
 - **Tests**: unit tests for the format setup (plans, selections, search), the hosting client and helpers; integration tests for venue creation, draft creation (stable key on retry), host seat toggle, publication, address, cancellation, conflicts and lists. Hosting code has a 90% branch gate.
+
+## Seat requests (roadmap step 5)
+
+Rules: [product-scope.md](https://github.com/alessandroferraridev/magic-session-planner-docs/blob/dev/product-scope.md) and [delivery-and-recovery.md](https://github.com/alessandroferraridev/magic-session-planner-docs/blob/dev/delivery-and-recovery.md). Code in `src/features/participation`, client in `src/api/hosting-api.ts`.
+
+- **Player** (game detail, "Your seat"): "Request a seat" (`POST …/requests` with `expectedVersion` and a UUIDv7 `Idempotency-Key`, reused only while the outcome is unknown after a network failure), waiting / approved / not accepted status, "Withdraw request" or "Leave the game" (`DELETE …/participation`). Approved players see the exact address and the table.
+- **Host** (game detail): pending requests with "Approve" and "Reject" (`PATCH …/requests/:id`, `expectedVersion`, own key per decision), approved players with their table; approval is disabled when the game is full.
+- **Accepted commands (HTTP 202)**: "In progress" with "Check result" (`GET /me/operations/:id`, only on tap). At the returned deadline a local timer changes the label to "Outcome unknown" without any request; a seat is never shown as confirmed before the result.
+- **Tests**: `test/integration/participation-flow.test.tsx` (request, withdraw, key reuse, 202, deadline, expiry, approved player, host decisions, lists).
 
 ## Session games and scoreboard (roadmap step 5c)
 
