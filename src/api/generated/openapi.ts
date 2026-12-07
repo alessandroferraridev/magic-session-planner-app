@@ -690,6 +690,94 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/sessions/{id}/games': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Games with sides and counters, guests, eligible players, suggested defaults and the summary. Host and approved participants only (others 404) */
+    get: operations['getScoreboard'];
+    put?: never;
+    /** Start a game with its sides and members. Retrying the same Idempotency-Key and body returns the same game */
+    post: operations['createGame'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/sessions/{id}/games/{gameId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One game, for refresh */
+    get: operations['getGame'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** With expectedVersion: finish (winner or placements), draw, reopen, void, or change starting life before any adjustment */
+    patch: operations['updateGame'];
+    trace?: never;
+  };
+  '/v1/sessions/{id}/games/{gameId}/adjustments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Apply a batch of life, poison and commander-damage deltas once per operationId; returns the game */
+    post: operations['adjustGame'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/sessions/{id}/guests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add a named guest (scoreboard label only, no access) */
+    post: operations['addGuest'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/sessions/{id}/guests/{guestId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a guest who has not played a game */
+    delete: operations['deleteGuest'];
+    options?: never;
+    head?: never;
+    /** Rename a guest */
+    patch: operations['renameGuest'];
+    trace?: never;
+  };
   '/v1/me/snapshot': {
     parameters: {
       query?: never;
@@ -901,7 +989,14 @@ export interface components {
         | 'REQUEST_REJECTED'
         | 'SLOT_UNAVAILABLE'
         | 'OPERATION_SUPERSEDED'
-        | 'COMMAND_LIMIT_REACHED';
+        | 'COMMAND_LIMIT_REACHED'
+        | 'SCOREBOARD_CLOSED'
+        | 'GAME_LIMIT_REACHED'
+        | 'GUEST_LIMIT_REACHED'
+        | 'GUEST_IN_USE'
+        | 'MEMBER_NOT_ELIGIBLE'
+        | 'DUPLICATE_MEMBER'
+        | 'GAME_FINISHED';
       /** @example Request validation failed */
       message: string;
       fieldErrors?: components['schemas']['FieldErrorDto'][];
@@ -1358,7 +1453,7 @@ export interface components {
       note?: string;
     };
     FormatCatalogueDto: {
-      /** @example 2026-11-27.1 */
+      /** @example 2026-12-07.1 */
       revision: string;
       /** @example 1 */
       schemaVersion: number;
@@ -1676,6 +1771,151 @@ export interface components {
     BlockPageDto: {
       items: components['schemas']['BlockDto'][];
       nextCursor: string | null;
+    };
+    GameDefaultsDto: {
+      startingLife: number;
+      commanderDamage: boolean;
+      /** @description People per side by default (shared-life teams); null = one each */
+      teamSize: number | null;
+    };
+    ScoreboardPlayerDto: {
+      /** Format: uuid */
+      userId: string;
+      displayName: string | null;
+      isHost: boolean;
+    };
+    SessionGuestDto: {
+      /** Format: uuid */
+      id: string;
+      displayName: string;
+      /** @description Played a game: it can be renamed, not deleted */
+      inUse: boolean;
+    };
+    GameMemberDto: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: 'user' | 'guest' | 'deleted';
+      userId: string | null;
+      guestId: string | null;
+      /** @description Null for a deleted account ("Deleted player") */
+      displayName: string | null;
+    };
+    CommanderDamageDto: {
+      /** Format: uuid */
+      sourceMemberId: string;
+      amount: number;
+    };
+    GameSideDto: {
+      /** Format: uuid */
+      id: string;
+      position: number;
+      label: string | null;
+      life: number;
+      poison: number;
+      placement: number | null;
+      members: components['schemas']['GameMemberDto'][];
+      /** @description Damage this side received, per source commander */
+      commanderDamage: components['schemas']['CommanderDamageDto'][];
+    };
+    GameDto: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /** @enum {string} */
+      status: 'in_progress' | 'finished' | 'void';
+      startingLife: number;
+      commanderDamage: boolean;
+      /** @description True once any counter changed */
+      adjusted: boolean;
+      version: number;
+      startedAt: string;
+      finishedAt: string | null;
+      sides: components['schemas']['GameSideDto'][];
+    };
+    SummaryRowDto: {
+      userId: string | null;
+      guestId: string | null;
+      displayName: string | null;
+      played: number;
+      /** @description Placement 1, draws included */
+      wins: number;
+      averagePlacement: number;
+    };
+    ScoreboardDto: {
+      /** @description False for a cancelled session or after the session end plus 24 hours: read-only */
+      canChange: boolean;
+      defaults: components['schemas']['GameDefaultsDto'];
+      /** @description People who can be put on a side: host and approved players */
+      players: components['schemas']['ScoreboardPlayerDto'][];
+      guests: components['schemas']['SessionGuestDto'][];
+      games: components['schemas']['GameDto'][];
+      summary: components['schemas']['SummaryRowDto'][];
+    };
+    GameMemberInputDto: {
+      /**
+       * Format: uuid
+       * @description The host or an approved participant; exactly one of userId/guestId
+       */
+      userId?: string;
+      /**
+       * Format: uuid
+       * @description A guest of the session
+       */
+      guestId?: string;
+    };
+    GameSideInputDto: {
+      /** @description Optional team name */
+      label?: string;
+      members: components['schemas']['GameMemberInputDto'][];
+    };
+    CreateGameRequestDto: {
+      /** @description One side per life total; at most 16 people in all */
+      sides: components['schemas']['GameSideInputDto'][];
+      /** @description Defaults to the suggestion in ScoreboardDto.defaults */
+      startingLife?: number;
+      /** @description Track commander damage; defaults to the suggestion */
+      commanderDamage?: boolean;
+    };
+    AdjustmentChangeDto: {
+      /** Format: uuid */
+      sideId: string;
+      /** @enum {string} */
+      kind: 'life' | 'poison' | 'commander';
+      /**
+       * Format: uuid
+       * @description Commander damage only: the member whose commander dealt it (another side)
+       */
+      sourceMemberId?: string;
+      /** @description Signed change. Totals are kept within life -999..9999 and counters 0..99. Commander damage does not change life: send a life change too */
+      delta: number;
+    };
+    AdjustGameRequestDto: {
+      /** @description UUIDv7 generated once per batch; a replay returns the current game without applying it again */
+      operationId: string;
+      changes: components['schemas']['AdjustmentChangeDto'][];
+    };
+    PlacementInputDto: {
+      /** Format: uuid */
+      sideId: string;
+      /** @description 1 = winner; ties share */
+      placement: number;
+    };
+    UpdateGameRequestDto: {
+      /** @description Game version the user saw; stale returns 409 */
+      expectedVersion: number;
+      /**
+       * @description finish (winnerSideId or placements for every side), draw, reopen, void, or startingLife (before any adjustment)
+       * @enum {string}
+       */
+      action: 'finish' | 'draw' | 'reopen' | 'void' | 'startingLife';
+      /** Format: uuid */
+      winnerSideId?: string;
+      placements?: components['schemas']['PlacementInputDto'][];
+      startingLife?: number;
+    };
+    GuestRequestDto: {
+      displayName: string;
     };
     SessionProjectionDto: {
       /** Format: uuid */
@@ -3952,6 +4192,519 @@ export interface operations {
         };
       };
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  getScoreboard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ScoreboardDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  createGame: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description UUIDv7 generated once per creation attempt */
+        'Idempotency-Key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateGameRequestDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GameDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description SCOREBOARD_CLOSED, GAME_LIMIT_REACHED, DUPLICATE_MEMBER, IDEMPOTENCY_CONFLICT */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description MEMBER_NOT_ELIGIBLE, CONTENT_NOT_ALLOWED */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  getGame: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        gameId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GameDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  updateGame: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        gameId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateGameRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GameDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description CONFLICT (stale version), SCOREBOARD_CLOSED, GAME_FINISHED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  adjustGame: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        gameId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdjustGameRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GameDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description SCOREBOARD_CLOSED, GAME_FINISHED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  addGuest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GuestRequestDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SessionGuestDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description SCOREBOARD_CLOSED, GUEST_LIMIT_REACHED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  deleteGuest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        guestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description SCOREBOARD_CLOSED, GUEST_IN_USE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+    };
+  };
+  renameGuest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        guestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GuestRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SessionGuestDto'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description ONBOARDING_REQUIRED or other forbidden state */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      /** @description SCOREBOARD_CLOSED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorDto'];
+        };
+      };
+      422: {
         headers: {
           [name: string]: unknown;
         };
