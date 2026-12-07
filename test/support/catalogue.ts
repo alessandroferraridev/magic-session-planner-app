@@ -86,8 +86,8 @@ export const TWO_HG = format('two-headed-giant', '2HG', [
   }),
 ]);
 
-export const ARENA = format('arena-brawl', 'Arena Brawl', [
-  profile('arena-brawl-100', {
+export const ARENA = format('historic', 'Historic', [
+  profile('historic-arena', {
     media: ['device-play'],
     clients: ['arena'],
     layout: { modes: ['duel-rotation'], structures: ['duel'], allowsSolo: false },
