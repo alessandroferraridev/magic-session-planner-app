@@ -1,5 +1,6 @@
-# Maestro workspace configuration. All flows share the E2E API's single
-# test account, so the onboarding journey must run before hosting.
+# Maestro workspace configuration. The flows share the E2E API's default
+# test account, so the onboarding journey must run before hosting; the
+# two-account flow uses the game published by the hosting flow.
 executionOrder:
   continueOnFailure: false
   flowsOrder:
@@ -7,3 +8,4 @@ executionOrder:
     - Sign in, onboarding, home, settings and sign out
     - Host a game at a saved venue
     - Discover nearby games
+    - Request and approve a seat with two accounts

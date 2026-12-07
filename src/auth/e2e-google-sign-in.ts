@@ -7,8 +7,9 @@ import type { GoogleSignInAdapter } from './auth-client';
  * transaction nonce. Everything after it (exchange, sessions, refresh) is
  * the real client, and the real API verifier checks the token.
  *
- * Web E2E runs sign in more than one test account: the browser test sets
- * `msp:e2e-subject` in localStorage and the token is signed for it.
+ * Two-account E2E runs choose the test account: the device flows type it in
+ * the E2E-only field on the sign-in screen, the web test sets
+ * `msp:e2e-subject` in localStorage. The token is signed for that subject.
  */
 export function createE2eGoogleSignIn(
   baseUrl: string | null,
@@ -32,7 +33,15 @@ export function createE2eGoogleSignIn(
   };
 }
 
+let chosenSubject: string | null = null;
+
+/** Test account for the next E2E sign-in (empty: the default account). */
+export function setE2eSubject(subject: string) {
+  chosenSubject = subject.trim() || null;
+}
+
 function e2eSubject(): string | null {
+  if (chosenSubject) return chosenSubject;
   try {
     return globalThis.localStorage?.getItem('msp:e2e-subject') ?? null;
   } catch {
