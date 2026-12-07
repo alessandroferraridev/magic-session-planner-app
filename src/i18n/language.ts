@@ -1,5 +1,5 @@
 import { getLocales } from 'expo-localization';
-import * as SecureStore from 'expo-secure-store';
+import { secureStorage } from '@/storage/secure-storage';
 import { DEFAULT_LANGUAGE, type Language, SUPPORTED_LANGUAGES } from './resources';
 
 const STORAGE_KEY = 'preferred-language';
@@ -22,7 +22,7 @@ export function detectDeviceLanguage(
 /** Reads the explicit language preference; storage failures fall back to null. */
 export async function loadStoredLanguage(): Promise<Language | null> {
   try {
-    const value = await SecureStore.getItemAsync(STORAGE_KEY);
+    const value = await secureStorage.get(STORAGE_KEY);
     return isSupportedLanguage(value) ? value : null;
   } catch {
     return null;
@@ -31,7 +31,7 @@ export async function loadStoredLanguage(): Promise<Language | null> {
 
 export async function storeLanguage(language: Language): Promise<void> {
   try {
-    await SecureStore.setItemAsync(STORAGE_KEY, language);
+    await secureStorage.set(STORAGE_KEY, language);
   } catch {
     // The preference still applies for this session.
   }

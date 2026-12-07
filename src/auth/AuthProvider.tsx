@@ -8,15 +8,12 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { Platform } from 'react-native';
-import {
-  clearGoogleCredentialState,
-  signInWithGoogle,
-} from '../../modules/google-credential-sign-in';
 import { apiBaseUrl } from '@/config/env';
 import { createAuthApi, type AuthApi } from './auth-api';
 import { appleSignIn } from './apple-sign-in';
 import { AuthClient, unavailableApple, type AuthState } from './auth-client';
 import { createE2eGoogleSignIn, e2eAuthEnabled } from './e2e-google-sign-in';
+import { googleSignIn } from './google-sign-in';
 import { buildAuthProviders } from './providers';
 import { createCodeVerifier, getInstallationId, refreshTokenStore } from './device-secrets';
 
@@ -42,9 +39,7 @@ export function createDefaultAuth(baseUrl: string | null = apiBaseUrl): AuthCont
   const api = createAuthApi(baseUrl);
   const client = new AuthClient(
     api,
-    e2eAuthEnabled(Constants.expoConfig?.extra)
-      ? createE2eGoogleSignIn(baseUrl)
-      : { signIn: signInWithGoogle, signOut: clearGoogleCredentialState },
+    e2eAuthEnabled(Constants.expoConfig?.extra) ? createE2eGoogleSignIn(baseUrl) : googleSignIn,
     {
       installationId: getInstallationId,
       codeVerifier: createCodeVerifier,
@@ -52,7 +47,7 @@ export function createDefaultAuth(baseUrl: string | null = apiBaseUrl): AuthCont
     },
     {
       googleWebClientId: googleWebClientId(),
-      platform: Platform.OS === 'ios' ? 'ios' : 'android',
+      platform: Platform.OS === 'ios' || Platform.OS === 'web' ? Platform.OS : 'android',
       appleReturnUrl: appleReturnUrl(),
     },
     // Apple only in builds made with APP_APPLE_SIGN_IN=true.

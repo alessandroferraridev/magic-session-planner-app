@@ -39,3 +39,6 @@ export async function currentPosition(): Promise<LocationOutcome> {
 export function openLocationSettings(): Promise<void> {
   return Linking.openSettings();
 }
+
+/** Native builds can open the app's system settings page. */
+export const canOpenLocationSettings = true;

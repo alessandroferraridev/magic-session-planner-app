@@ -35,6 +35,7 @@ const en = {
     continueWithGoogle: 'Continue with Google',
     continueWithApple: 'Continue with Apple',
     signingIn: 'Signing in…',
+    backToSignIn: 'Back to sign-in',
     recovery:
       'You sign in with your Google account; there is no separate password. If you lose access to it, recover it through Google.',
     serverStatus: 'Server status',
@@ -242,6 +243,8 @@ const en = {
     retry: 'Try again',
     denied:
       'Location access is off for this app. Allow it in the system settings, then try again. Your games stay available in the other tabs.',
+    deniedWeb:
+      'Location access is blocked for this site. Allow it from the icon next to the address bar (site settings), then try again. Your games stay available in the other tabs.',
     openSettings: 'Open settings',
     unavailable: 'Your position could not be found. Check that location is on and try again.',
     empty: 'No open games within {{radius}} km. Try a wider radius, or host one.',
@@ -281,6 +284,7 @@ const en = {
     title: 'Settings',
     devices: 'Signed-in devices',
     thisDevice: 'This device',
+    platform: { android: 'Android', ios: 'iOS', web: 'Web browser' },
     otherDevice: 'Other device',
     lastUsed: 'Last used {{time}}',
     revoke: 'Sign out this device',
@@ -431,6 +435,7 @@ const it: Translation = {
     continueWithGoogle: 'Continua con Google',
     continueWithApple: 'Continua con Apple',
     signingIn: 'Accesso in corso…',
+    backToSignIn: "Torna all'accesso",
     recovery:
       "Accedi con il tuo account Google: non esiste una password separata. Se perdi l'accesso, recuperalo tramite Google.",
     serverStatus: 'Stato del server',
@@ -639,6 +644,8 @@ const it: Translation = {
     retry: 'Riprova',
     denied:
       "L'accesso alla posizione è disattivato per questa app. Consentilo nelle impostazioni di sistema, poi riprova. Le tue partite restano disponibili nelle altre schede.",
+    deniedWeb:
+      "L'accesso alla posizione è bloccato per questo sito. Consentilo dall'icona accanto alla barra degli indirizzi (impostazioni del sito), poi riprova. Le tue partite restano disponibili nelle altre schede.",
     openSettings: 'Apri impostazioni',
     unavailable:
       'Non è stato possibile trovare la tua posizione. Controlla che la localizzazione sia attiva e riprova.',
@@ -680,6 +687,7 @@ const it: Translation = {
     title: 'Impostazioni',
     devices: 'Dispositivi connessi',
     thisDevice: 'Questo dispositivo',
+    platform: { android: 'Android', ios: 'iOS', web: 'Browser web' },
     otherDevice: 'Altro dispositivo',
     lastUsed: 'Ultimo utilizzo {{time}}',
     revoke: 'Disconnetti questo dispositivo',
