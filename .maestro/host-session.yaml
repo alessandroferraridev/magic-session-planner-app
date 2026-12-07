@@ -221,13 +221,13 @@ tags:
       id: game-screen
     timeout: 30000
 - tapOn:
-    id: side-1-minus
+    id: side-0-minus
 - tapOn:
-    id: side-1-minus
+    id: side-0-minus
 - tapOn:
-    id: side-1-minus
+    id: side-0-minus
 - assertVisible:
-    id: side-1-life
+    id: side-0-life
     text: "37"
 - extendedWaitUntil:
     visible: "Saved"
