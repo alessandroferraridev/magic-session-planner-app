@@ -98,10 +98,7 @@ tags:
     visible:
       id: google-sign-in
     timeout: 30000
-- tapOn:
-    id: e2e-subject
-- eraseText: 40
-- hideKeyboard
+# The field starts empty again: the default (host) account.
 - tapOn:
     id: google-sign-in
 - extendedWaitUntil:
