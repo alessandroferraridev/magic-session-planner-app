@@ -1,0 +1,179 @@
+# Two accounts on one device (roadmap step 5): a second test account finds
+# the game published by host-session.yaml, asks for a seat and signs out;
+# the host signs in and approves; the player sees the seat and the exact
+# address, then leaves the game. E2E builds only: the "e2e-subject" field
+# chooses the test account for the next sign-in (empty: the host account).
+appId: ${APP_ID}
+env:
+  APP_ID: com.alessandroferraridev.magicsessionplanner.staging
+name: Request and approve a seat with two accounts
+tags:
+  - signed-in
+  - participation
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- setLocation:
+    latitude: 45.4642
+    longitude: 9.19
+- extendedWaitUntil:
+    visible:
+      id: google-sign-in
+    timeout: 60000
+- tapOn:
+    id: e2e-subject
+- inputText: 'e2e-second-player'
+- hideKeyboard
+- tapOn:
+    id: google-sign-in
+- extendedWaitUntil:
+    visible:
+      id: onboarding-screen
+    timeout: 30000
+- tapOn:
+    id: display-name
+- inputText: 'Liliana'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: adult-declaration
+- tapOn:
+    id: adult-declaration
+- scrollUntilVisible:
+    element:
+      id: policy-acceptance
+- tapOn:
+    id: policy-acceptance
+- scrollUntilVisible:
+    element:
+      id: onboarding-submit
+- tapOn:
+    id: onboarding-submit
+- extendedWaitUntil:
+    visible:
+      id: discover-screen
+    timeout: 30000
+
+# Player: the game nearby, city only, then a seat request.
+- scrollUntilVisible:
+    element:
+      id: discover-use-location
+    timeout: 30000
+- tapOn:
+    id: discover-use-location
+- scrollUntilVisible:
+    element:
+      id: discover-session-0
+    timeout: 45000
+- tapOn:
+    id: discover-session-0
+- extendedWaitUntil:
+    visible:
+      id: session-screen
+    timeout: 30000
+- assertNotVisible:
+    id: session-address
+- scrollUntilVisible:
+    element:
+      id: seat-request
+- tapOn:
+    id: seat-request
+- scrollUntilVisible:
+    element: 'Waiting for the host'
+    timeout: 30000
+- takeScreenshot: guide-13-seat-requested
+- back
+- tapOn:
+    id: tab-settings
+- scrollUntilVisible:
+    element:
+      id: logout
+- tapOn:
+    id: logout
+
+# Host: the default test account approves the request.
+- extendedWaitUntil:
+    visible:
+      id: google-sign-in
+    timeout: 30000
+# The field starts empty again: the default (host) account.
+- tapOn:
+    id: google-sign-in
+- extendedWaitUntil:
+    visible:
+      id: discover-screen
+    timeout: 30000
+- tapOn:
+    id: tab-hosted
+- extendedWaitUntil:
+    visible:
+      id: hosted-session-0
+    timeout: 30000
+- tapOn:
+    id: hosted-session-0
+- scrollUntilVisible:
+    element:
+      id: request-0-approve
+- takeScreenshot: guide-14-requests
+- tapOn:
+    id: request-0-approve
+- scrollUntilVisible:
+    element: 'Players \(2\)'
+    timeout: 30000
+- back
+- tapOn:
+    id: tab-settings
+- scrollUntilVisible:
+    element:
+      id: logout
+- tapOn:
+    id: logout
+
+# Player: the seat and the exact place, then leaving the game.
+- extendedWaitUntil:
+    visible:
+      id: google-sign-in
+    timeout: 30000
+- tapOn:
+    id: e2e-subject
+- inputText: 'e2e-second-player'
+- hideKeyboard
+- tapOn:
+    id: google-sign-in
+- extendedWaitUntil:
+    visible:
+      id: discover-screen
+    timeout: 30000
+- tapOn:
+    id: tab-hosted
+- extendedWaitUntil:
+    visible:
+      id: playing-session-0
+    timeout: 30000
+- tapOn:
+    id: playing-session-0
+- scrollUntilVisible:
+    element: 'You have a seat'
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: session-show-address
+- tapOn:
+    id: session-show-address
+- scrollUntilVisible:
+    element:
+      id: session-address
+- takeScreenshot: guide-15-seat-approved
+- scrollUntilVisible:
+    element:
+      id: seat-withdraw
+- tapOn:
+    id: seat-withdraw
+- scrollUntilVisible:
+    element:
+      id: seat-request
+    direction: UP
+- assertNotVisible:
+    id: session-address

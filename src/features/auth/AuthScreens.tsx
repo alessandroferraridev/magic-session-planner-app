@@ -9,6 +9,7 @@ import { Checkbox, TextField } from '@/components/FormControls';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { Card, ListRow, Notice, Screen, ScreenTitle } from '@/components/ui';
 import { useAuth, useAuthState } from '@/auth/AuthProvider';
+import { E2eSubjectField } from '@/auth/E2eSubjectField';
 import { useAuthProviders } from '@/auth/providers';
 import { apiBaseUrl } from '@/config/env';
 import { radius, spacing, typography, useColors } from '@/theme/tokens';
@@ -88,6 +89,7 @@ export function SignInScreen() {
           onPress={() => void signIn('apple')}
         />
       ) : null}
+      <E2eSubjectField />
       <Notice testID="sign-in-error" message={error} />
       <Text style={[styles.caption, { color: colors.textMuted }]}>{t('auth.recovery')}</Text>
       <Card>

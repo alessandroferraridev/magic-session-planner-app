@@ -1,0 +1,110 @@
+name: E2E Web
+
+# Web smoke (web.md) with Playwright and Chromium against the static export
+# and the real API on a PostGIS database. The API revision comes from the API
+# repository (default: dev) and is recorded in the job summary.
+on:
+  pull_request:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+    inputs:
+      api_ref:
+        description: API repository ref to test against
+        default: dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-web-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  API_REF: ${{ inputs.api_ref || 'dev' }}
+  DATABASE_URL: postgres://msp:msp_ci_only@localhost:5432/msp_e2e
+
+jobs:
+  web:
+    name: Web E2E smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      db:
+        image: postgis/postgis:18-3.6
+        env:
+          POSTGRES_USER: msp
+          POSTGRES_PASSWORD: msp_ci_only
+          POSTGRES_DB: msp_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U msp -d msp_e2e"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: alessandroferraridev/magic-session-planner-api
+          ref: ${{ env.API_REF }}
+          path: .api
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            .api/package-lock.json
+
+      - name: Start test API
+        working-directory: .api
+        env:
+          APP_ENV: test
+          LOG_LEVEL: warn
+          # The static export below is served from this origin.
+          WEB_ALLOWED_ORIGINS: http://localhost:4173
+        run: |
+          npm ci
+          npm run build
+          npm run migration:run
+          # Real API + controlled issuer keys and the test-only token route
+          # (test/e2e-server in the API repository; never deployed).
+          nohup npm run e2e:server > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:3000/health/ready && break
+            sleep 1
+          done
+          curl -fsS http://localhost:3000/health/ready
+          {
+            echo "### Revisions"
+            echo "- App: \`$GITHUB_SHA\`"
+            echo "- API: \`$(git rev-parse HEAD)\` ($API_REF)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build the E2E web export
+        env:
+          # E2E-only build: Google sign-in is answered by the E2E test API.
+          APP_E2E_AUTH: 'true'
+          EXPO_PUBLIC_API_BASE_URL: http://localhost:3000
+        run: |
+          npm ci
+          npm run build:web
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the web smoke
+        run: npx playwright test
+
+      - name: Upload diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-web-diagnostics
+          retention-days: 3
+          path: |
+            playwright-report
+            test-results
+            ${{ runner.temp }}/api.log
