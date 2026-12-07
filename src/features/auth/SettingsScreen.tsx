@@ -20,6 +20,7 @@ import { PROVIDER_LABELS, useAuthProviders, type AuthProviderId } from '@/auth/p
 import { apiBaseUrl } from '@/config/env';
 import { identityErrorMessage } from './auth-errors';
 import { spacing, typography, useColors } from '@/theme/tokens';
+import { PushSetting } from '@/features/inbox/PushSetting';
 
 /** Language, signed-in devices, linked providers and sign-out. */
 const PLATFORM_ICONS = { android: 'android', ios: 'apple', web: 'web' } as const;
@@ -101,6 +102,9 @@ function SignedInSettings({ userId }: { userId: string }) {
       <Card>
         <LanguageSelector />
       </Card>
+
+      <SectionTitle icon="bell-outline">{t('push.title')}</SectionTitle>
+      <PushSetting />
 
       <SectionTitle icon="shield-account-outline">
         {t('settingsScreen.linkedProviders')}

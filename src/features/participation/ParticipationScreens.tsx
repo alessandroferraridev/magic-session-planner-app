@@ -19,6 +19,7 @@ import { Button } from '@/components/Button';
 import { Badge, Body, Card, InfoRow, ListRow, Notice, SectionTitle } from '@/components/ui';
 import { apiBaseUrl } from '@/config/env';
 import { hostingErrorMessage } from '@/features/hosting/hosting-errors';
+import { onOperationOutcome, type OperationOutcome } from '@/notifications/sync';
 import { spacing } from '@/theme/tokens';
 
 export const participationKeys = {
@@ -29,7 +30,8 @@ export const participationKeys = {
 function useParticipationApi() {
   const { client } = useAuth();
   const api = useMemo(() => createHostingApi(apiBaseUrl), []);
-  return { api, authorized: client.authorized.bind(client) };
+  const authorized = useMemo(() => client.authorized.bind(client), [client]);
+  return { api, authorized };
 }
 
 /**
@@ -72,23 +74,35 @@ export function OperationNotice({
     return () => clearTimeout(timer);
   }, [current.executionDeadlineAt, current.serverTime]);
 
+  const finish = (next: OperationOutcome) => {
+    if (next.status === 'succeeded') onSettled({ ok: true });
+    else
+      onSettled({
+        ok: false,
+        message: participationErrorMessage(
+          next.status === 'expired' ? 'OPERATION_EXPIRED' : (next.errorCode ?? ''),
+          t,
+        ),
+      });
+  };
+  // A terminal push or snapshot settles the command without a request.
+  const finishRef = useRef(finish);
+  useEffect(() => {
+    finishRef.current = finish;
+  });
+  useEffect(
+    () =>
+      onOperationOutcome((outcome) => {
+        if (outcome.operationId === operation.operationId) finishRef.current(outcome);
+      }),
+    [operation.operationId],
+  );
   const check = useMutation({
     mutationFn: () => authorized((token) => api.operation(token, current.operationId)),
     onMutate: () => setError(null),
     onSuccess: (next) => {
-      if (!TERMINAL.has(next.status)) {
-        setCurrent(next);
-        return;
-      }
-      if (next.status === 'succeeded') onSettled({ ok: true });
-      else
-        onSettled({
-          ok: false,
-          message: participationErrorMessage(
-            next.status === 'expired' ? 'OPERATION_EXPIRED' : (next.errorCode ?? ''),
-            t,
-          ),
-        });
+      if (TERMINAL.has(next.status)) finish(next);
+      else setCurrent(next);
     },
     onError: (e) => setError(hostingErrorMessage(e, t)),
   });

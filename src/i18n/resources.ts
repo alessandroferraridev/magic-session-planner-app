@@ -220,6 +220,42 @@ const en = {
       failed: 'Something went wrong. Try again.',
     },
   },
+  inbox: {
+    title: 'Notifications',
+    unread: '{{count}} unread',
+    empty: 'No notifications yet. Requests, approvals and changes to your games appear here.',
+    new: 'new',
+    older: 'Show older',
+    refresh: 'Refresh',
+    someone: 'A player',
+    types: {
+      'request.received': { title: 'New request', body: '{{actor}} asked to join {{title}}' },
+      'request.approved': { title: 'Request approved', body: 'You are in: {{title}}' },
+      'request.rejected': {
+        title: 'Request declined',
+        body: 'The host declined your request for {{title}}',
+      },
+      'request.withdrawn': { title: 'A player left', body: '{{actor}} left {{title}}' },
+      'session.updated': { title: 'Game updated', body: '{{title}} has changed' },
+      'session.cancelled': { title: 'Game cancelled', body: '{{title}} was cancelled' },
+      'membership.ended': {
+        title: 'Seat no longer available',
+        body: 'You are no longer taking part in {{title}}',
+      },
+    },
+  },
+  push: {
+    title: 'Notifications',
+    on: 'Push notifications are on for this device.',
+    off: 'Push notifications are off for this device.',
+    explain:
+      'Get requests, approvals and changes right away. Without them, open Notifications or tap Refresh.',
+    denied:
+      'Notifications are blocked in the system settings. You can still open Notifications in the app.',
+    turnOn: 'Turn on notifications',
+    turnOff: 'Turn off notifications',
+    web: 'Push notifications are not available on the web. Open Notifications in My games.',
+  },
   participation: {
     loading: 'Loading…',
     seat: {
@@ -677,6 +713,49 @@ const it: Translation = {
       network: 'Controlla la connessione e riprova.',
       failed: 'Qualcosa è andato storto. Riprova.',
     },
+  },
+  inbox: {
+    title: 'Notifiche',
+    unread: '{{count}} da leggere',
+    empty:
+      'Ancora nessuna notifica. Qui trovi richieste, approvazioni e modifiche alle tue partite.',
+    new: 'nuova',
+    older: 'Mostra le precedenti',
+    refresh: 'Aggiorna',
+    someone: 'Un giocatore',
+    types: {
+      'request.received': {
+        title: 'Nuova richiesta',
+        body: '{{actor}} vuole partecipare a {{title}}',
+      },
+      'request.approved': { title: 'Richiesta approvata', body: 'Sei dentro: {{title}}' },
+      'request.rejected': {
+        title: 'Richiesta rifiutata',
+        body: "L'organizzatore non ha accettato la tua richiesta per {{title}}",
+      },
+      'request.withdrawn': {
+        title: 'Un giocatore si è ritirato',
+        body: '{{actor}} ha lasciato {{title}}',
+      },
+      'session.updated': { title: 'Partita aggiornata', body: '{{title}} è cambiata' },
+      'session.cancelled': { title: 'Partita annullata', body: '{{title}} è stata annullata' },
+      'membership.ended': {
+        title: 'Posto non più disponibile',
+        body: 'Non partecipi più a {{title}}',
+      },
+    },
+  },
+  push: {
+    title: 'Notifiche',
+    on: 'Le notifiche push sono attive su questo dispositivo.',
+    off: 'Le notifiche push sono spente su questo dispositivo.',
+    explain:
+      'Ricevi subito richieste, approvazioni e modifiche. Senza, apri Notifiche o tocca Aggiorna.',
+    denied:
+      "Le notifiche sono bloccate nelle impostazioni di sistema. Puoi comunque aprire Notifiche nell'app.",
+    turnOn: 'Attiva le notifiche',
+    turnOff: 'Disattiva le notifiche',
+    web: 'Le notifiche push non sono disponibili sul web. Apri Notifiche in Le mie partite.',
   },
   participation: {
     loading: 'Caricamento…',

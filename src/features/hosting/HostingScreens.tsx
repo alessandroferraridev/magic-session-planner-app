@@ -35,6 +35,7 @@ import { DateTimeField } from '@/components/DateTimeField';
 import { Choice, Stepper } from '@/components/Choice';
 import { Checkbox, TextField } from '@/components/FormControls';
 import { apiBaseUrl } from '@/config/env';
+import { InboxLink } from '@/features/inbox/InboxLink';
 import {
   PlayerSessionsSection,
   PlayersCard,
@@ -890,6 +891,7 @@ export function HostedSessionsScreen() {
   return (
     <Screen testID="hosted-screen">
       <Title>{t('hosting.mine.title')}</Title>
+      <InboxLink />
       <SectionTitle icon="crown-outline">{t('hosting.mine.hosting')}</SectionTitle>
       {mine.isPending ? <Loading /> : null}
       {mine.error ? <ErrorText message={hostingErrorMessage(mine.error, t)} /> : null}

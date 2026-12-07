@@ -4,6 +4,8 @@ import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthState } from '@/auth/AuthProvider';
+import { useUnreadCount } from '@/features/inbox/InboxScreen';
+import { SyncBridge } from '@/notifications/sync';
 import { typography, useColors } from '@/theme/tokens';
 
 type Icon = ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -45,50 +47,59 @@ const LABEL_LINE_HEIGHT = 16;
  * with a back action.
  */
 export default function TabsLayout() {
-  const { t } = useTranslation();
-  const colors = useColors();
   const auth = useAuthState();
-  const insets = useSafeAreaInsets();
   if (auth.status === 'loading') return null;
   if (auth.status === 'signed-out' || !auth.onboardingComplete) return <Redirect href="/" />;
+  return <SignedInTabs />;
+}
+
+function SignedInTabs() {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const unread = useUnreadCount();
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: {
-          fontSize: typography.caption.fontSize,
-          lineHeight: LABEL_LINE_HEIGHT,
-          fontWeight: '700',
-        },
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          height: TAB_BAR_CONTENT_HEIGHT + insets.bottom,
-          paddingTop: TAB_BAR_PADDING.top,
-          paddingBottom: TAB_BAR_PADDING.bottom + insets.bottom,
-        },
-      }}
-    >
-      {TABS.map((tab) => (
-        <Tabs.Screen
-          key={tab.name}
-          name={tab.name}
-          options={{
-            title: t(tab.label),
-            tabBarAccessibilityLabel: t(tab.label),
-            tabBarButtonTestID: `tab-${tab.name}`,
-            tabBarIcon: ({ color, focused, size }) => (
-              <MaterialCommunityIcons
-                name={focused ? tab.activeIcon : tab.icon}
-                color={color as string}
-                size={size}
-              />
-            ),
-          }}
-        />
-      ))}
-    </Tabs>
+    <>
+      <SyncBridge />
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.textMuted,
+          tabBarLabelStyle: {
+            fontSize: typography.caption.fontSize,
+            lineHeight: LABEL_LINE_HEIGHT,
+            fontWeight: '700',
+          },
+          tabBarStyle: {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.border,
+            height: TAB_BAR_CONTENT_HEIGHT + insets.bottom,
+            paddingTop: TAB_BAR_PADDING.top,
+            paddingBottom: TAB_BAR_PADDING.bottom + insets.bottom,
+          },
+        }}
+      >
+        {TABS.map((tab) => (
+          <Tabs.Screen
+            key={tab.name}
+            name={tab.name}
+            options={{
+              title: t(tab.label),
+              tabBarAccessibilityLabel: t(tab.label),
+              tabBarButtonTestID: `tab-${tab.name}`,
+              tabBarBadge: tab.name === 'hosted' && unread > 0 ? unread : undefined,
+              tabBarIcon: ({ color, focused, size }) => (
+                <MaterialCommunityIcons
+                  name={focused ? tab.activeIcon : tab.icon}
+                  color={color as string}
+                  size={size}
+                />
+              ),
+            }}
+          />
+        ))}
+      </Tabs>
+    </>
   );
 }
