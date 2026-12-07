@@ -411,26 +411,24 @@ export function PlayersCard({
                 />
               ) : null}
               {open ? (
-                <View style={styles.pair}>
-                  <View style={styles.flex}>
-                    <Button
-                      testID={`request-${index}-approve`}
-                      icon="check"
-                      label={t('participation.requests.approve')}
-                      disabled={decide.isPending || session.availableSeats <= 0}
-                      onPress={() => decide.mutate({ id: p.id, decision: 'approve' })}
-                    />
-                  </View>
-                  <View style={styles.flex}>
-                    <Button
-                      testID={`request-${index}-reject`}
-                      variant="danger"
-                      icon="close"
-                      label={t('participation.requests.reject')}
-                      disabled={decide.isPending}
-                      onPress={() => decide.mutate({ id: p.id, decision: 'reject' })}
-                    />
-                  </View>
+                // Stacked, full width: side by side the labels broke mid-word on
+                // narrow phones (320 dp) and at large font sizes.
+                <View style={styles.decisions}>
+                  <Button
+                    testID={`request-${index}-approve`}
+                    icon="check"
+                    label={t('participation.requests.approve')}
+                    disabled={decide.isPending || session.availableSeats <= 0}
+                    onPress={() => decide.mutate({ id: p.id, decision: 'approve' })}
+                  />
+                  <Button
+                    testID={`request-${index}-reject`}
+                    variant="danger"
+                    icon="close"
+                    label={t('participation.requests.reject')}
+                    disabled={decide.isPending}
+                    onPress={() => decide.mutate({ id: p.id, decision: 'reject' })}
+                  />
                 </View>
               ) : null}
             </View>
@@ -524,7 +522,6 @@ export function PlayerSessionsSection() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  pair: { flexDirection: 'row', gap: spacing.md },
+  decisions: { gap: spacing.sm },
   request: { gap: spacing.sm },
 });

@@ -23,6 +23,7 @@ All notable changes to the Magic Session Planner app. Versions follow [Semantic 
 
 ### Fixed
 
+- Seat requests: "Approve" and "Reject" are stacked full width; side by side their labels broke mid-word on narrow phones.
 - Bottom tab bar tall enough for the icon and its label, with the device bottom inset below it: labels were clipped on web and Android.
 
 ## [0.1.0] - 2026-12-03
