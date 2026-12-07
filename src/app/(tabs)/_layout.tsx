@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Redirect, Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthState } from '@/auth/AuthProvider';
 import { useUnreadCount } from '@/features/inbox/InboxScreen';
 import { SyncBridge } from '@/notifications/sync';
@@ -30,6 +31,17 @@ const TABS = [
 export const unstable_settings = { initialRouteName: 'discover' };
 
 /**
+ * Bar content height: each tab needs 54 dp (28 dp icon box, 16 dp caption
+ * line, 5 dp library padding above and below) plus our 4 dp bar padding.
+ * The default 49 dp bar is sized for 10 px labels, so ours were clipped. The
+ * device bottom inset (gesture or button navigation, home indicator) is added
+ * below it and kept free of content.
+ */
+export const TAB_BAR_CONTENT_HEIGHT = 66;
+const TAB_BAR_PADDING = { top: 4, bottom: 4 } as const;
+const LABEL_LINE_HEIGHT = 16;
+
+/**
  * Signed-in destinations (roadmap step 4): Discover first. Secondary screens
  * (venues, game detail, server status) stay in the root stack above the tabs
  * with a back action.
@@ -44,6 +56,7 @@ export default function TabsLayout() {
 function SignedInTabs() {
   const { t } = useTranslation();
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const unread = useUnreadCount();
   return (
     <>
@@ -53,8 +66,18 @@ function SignedInTabs() {
           headerShown: false,
           tabBarActiveTintColor: colors.primary,
           tabBarInactiveTintColor: colors.textMuted,
-          tabBarLabelStyle: { fontSize: typography.caption.fontSize, fontWeight: '700' },
-          tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+          tabBarLabelStyle: {
+            fontSize: typography.caption.fontSize,
+            lineHeight: LABEL_LINE_HEIGHT,
+            fontWeight: '700',
+          },
+          tabBarStyle: {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.border,
+            height: TAB_BAR_CONTENT_HEIGHT + insets.bottom,
+            paddingTop: TAB_BAR_PADDING.top,
+            paddingBottom: TAB_BAR_PADDING.bottom + insets.bottom,
+          },
         }}
       >
         {TABS.map((tab) => (
