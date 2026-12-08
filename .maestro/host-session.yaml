@@ -116,6 +116,8 @@ tags:
     element:
       id: format-option-commander-multiplayer
     centerElement: true
+# Bring the first row of tiles above the fixed bottom bar.
+- scroll
 - takeScreenshot: guide-07-format-picker
 - scrollUntilVisible:
     element:
