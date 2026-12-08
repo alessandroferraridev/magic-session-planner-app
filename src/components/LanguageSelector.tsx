@@ -38,9 +38,9 @@ export function LanguageSelector() {
               style={({ pressed }) => [
                 styles.option,
                 {
-                  borderColor: selected ? colors.primary : colors.borderStrong,
+                  borderColor: selected ? colors.primarySolid : colors.borderStrong,
                   backgroundColor: selected
-                    ? colors.primary
+                    ? colors.primarySolid
                     : pressed
                       ? colors.surfaceMuted
                       : colors.surface,

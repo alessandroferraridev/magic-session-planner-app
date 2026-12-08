@@ -5,12 +5,9 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "userInterfaceStyle": "automatic",
-    "platforms": [
-      "ios",
-      "android",
-      "web"
-    ],
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0B0A1A",
+    "platforms": ["ios", "android", "web"],
     "ios": {
       "icon": "./assets/expo.icon",
       "supportsTablet": false,
@@ -37,7 +34,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#0B0A1A",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }

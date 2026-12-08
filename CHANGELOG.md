@@ -17,6 +17,7 @@ All notable changes to the Magic Session Planner app. Versions follow [Semantic 
 
 ### Changed
 
+- Dark theme (roadmap step 6, design.md): night-sky indigo background, solid card surfaces with a light top edge, violet accents, the violet-to-blue gradient and a soft glow on the primary action only, violet fills for selected chips, language and checkboxes, a violet light behind the hero card, dark splash and light status bar. The app no longer follows the device light/dark setting. A unit test checks AA contrast of every token pair.
 - "My hosted games" is now "My games", with the hosted games under "Hosting".
 - Brawl is no longer offered: the API catalogue revision `2026-12-07.1` drops it; test fixtures use Historic instead.
 - Versioned GitHub Releases now carry their signed APK (`msp-X.Y.Z.apk`), built from the tagged commit; manual runs can attach it to an existing release.

@@ -1,7 +1,15 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
-import { MIN_TOUCH_TARGET, radius, spacing, typography, useColors } from '@/theme/tokens';
+import {
+  MIN_TOUCH_TARGET,
+  glow,
+  gradientFill,
+  radius,
+  spacing,
+  typography,
+  useColors,
+} from '@/theme/tokens';
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -28,7 +36,11 @@ export function Button({
   const colors = useColors();
   const inactive = disabled || busy;
   const palette = {
-    primary: { background: colors.primary, pressed: colors.primaryPressed, fg: colors.onPrimary },
+    primary: {
+      background: colors.primarySolid,
+      pressed: colors.primaryPressed,
+      fg: colors.onPrimary,
+    },
     secondary: { background: colors.primarySoft, pressed: colors.border, fg: colors.onPrimarySoft },
     ghost: { background: 'transparent', pressed: colors.surfaceMuted, fg: colors.primary },
     danger: { background: colors.dangerSoft, pressed: colors.border, fg: colors.danger },
@@ -45,6 +57,9 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         variant === 'ghost' ? styles.ghost : null,
+        // The primary action carries the accent gradient and the one glow.
+        variant === 'primary' && !pressed ? gradientFill(colors) : null,
+        variant === 'primary' && !inactive ? glow(colors) : null,
         {
           backgroundColor: pressed ? palette.pressed : palette.background,
           opacity: inactive ? 0.55 : 1,
