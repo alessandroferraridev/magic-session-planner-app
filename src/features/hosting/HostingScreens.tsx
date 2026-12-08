@@ -52,11 +52,11 @@ import {
   hasBracket,
   hasMaterials,
   hasProxyPolicy,
-  searchProfiles,
   textFieldsFor,
   type ProfileChoice,
   type SetupValues,
 } from './format-setup';
+import { FormatBanner, FormatPicker } from './FormatPicker';
 import { hostingErrorMessage, localDateTime, tomorrow } from './hosting-errors';
 
 export const hostingKeys = {
@@ -285,13 +285,6 @@ export function HostSessionScreen() {
   const attemptKey = useRef<string | null>(null);
 
   const selectedVenue = venueId ?? venues.data?.[0]?.id ?? null;
-  const matches = useMemo(
-    () =>
-      catalogue.data
-        ? searchProfiles(catalogue.data.formats, formatQuery, language).slice(0, 8)
-        : [],
-    [catalogue.data, formatQuery, language],
-  );
   const plan = choice ? gamePlanFor(choice.profile, capacity) : null;
 
   const create = useMutation({
@@ -480,17 +473,13 @@ export function HostSessionScreen() {
       <SectionTitle icon="cards-outline">{t('hosting.host.format')}</SectionTitle>
       {choice ? (
         <Card>
-          <View style={styles.selected}>
-            <IconTile icon="cards-playing-outline" tone="accent" />
-            <View style={styles.flex}>
-              <Body testID="format-selected" strong>
-                {t('hosting.host.formatSelected', {
-                  format: choice.definition.label[language],
-                  profile: choice.profile.label[language],
-                })}
-              </Body>
-            </View>
-          </View>
+          <FormatBanner
+            code={choice.definition.code}
+            title={t('hosting.host.formatSelected', {
+              format: choice.definition.label[language],
+              profile: choice.profile.label[language],
+            })}
+          />
           <Button
             testID="format-change"
             variant="ghost"
@@ -565,30 +554,14 @@ export function HostSessionScreen() {
             <ErrorText message={t(`hosting.host.planError.${plan.reason}`)} />
           ) : null}
         </Card>
-      ) : (
-        <>
-          <Card>
-            <TextField
-              testID="format-search"
-              label={t('hosting.host.formatSearch')}
-              hint={t('hosting.host.formatHint')}
-              value={formatQuery}
-              onChangeText={setFormatQuery}
-              autoCapitalize="none"
-            />
-          </Card>
-          {matches.map((m) => (
-            <ListRow
-              key={`${m.definition.code}/${m.profile.code}`}
-              testID={`format-option-${m.profile.code}`}
-              icon="cards-outline"
-              title={`${m.definition.label[language]} · ${m.profile.label[language]}`}
-              onPress={() => edit(setChoice)(m)}
-            />
-          ))}
-          <Body muted>{t('hosting.host.unsupported')}</Body>
-        </>
-      )}
+      ) : catalogue.data ? (
+        <FormatPicker
+          formats={catalogue.data.formats}
+          query={formatQuery}
+          onQuery={setFormatQuery}
+          onSelect={(m) => edit(setChoice)(m)}
+        />
+      ) : null}
     </Screen>
   );
 }
@@ -959,7 +932,6 @@ export function HostedSessionsScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   pair: { flexDirection: 'row', gap: spacing.md },
-  selected: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   venueCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   live: {
     flexDirection: 'row',

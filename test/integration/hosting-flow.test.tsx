@@ -242,7 +242,10 @@ describe('hosting flow', () => {
     await user.press(screen.getByRole('checkbox', { name: /I play too/ }));
 
     await user.type(screen.getByLabelText('Search format'), 'command');
-    await user.press(screen.getByRole('button', { name: 'Commander · Multiplayer' }));
+    // Card-art tiles: one radio per format, named by format and hint.
+    await user.press(screen.getByRole('radio', { name: /^Commander/ }));
+    expect(screen.getByTestId('format-selected')).toHaveTextContent('Commander · Multiplayer');
+    expect(screen.getByTestId('format-credit')).toHaveTextContent(/^Art: /);
     expect(screen.getByText('Commander bracket: 2')).toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: 'Commander bracket: 2 +' }));
     await user.press(screen.getByRole('radio', { name: 'Not allowed' }));
@@ -301,7 +304,7 @@ describe('hosting flow', () => {
     expect(screen.getAllByRole('button', { name: /^Date: .*2020/ })[0]).toBeOnTheScreen();
     const [search] = screen.getAllByLabelText('Search format');
     await user.type(search as never, 'modern');
-    await user.press(screen.getAllByRole('button', { name: 'Modern · Standard' })[0] as never);
+    await user.press(screen.getAllByRole('radio', { name: /^Modern/ })[0] as never);
     const [create] = screen.getAllByRole('button', { name: 'Create draft' });
     await user.press(create as never);
     expect(await screen.findByText('Enter a valid date and time in the future.')).toBeOnTheScreen();

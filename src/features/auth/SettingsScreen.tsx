@@ -213,6 +213,16 @@ function SignedInSettings({ userId }: { userId: string }) {
         subtitle={t('home.statusHint')}
       />
       <DeleteAccount provider={linked[0]} />
+
+      <SectionTitle icon="information-outline">{t('settingsScreen.about')}</SectionTitle>
+      <Card testID="about">
+        <Text testID="fan-content" style={[styles.body, { color: colors.text }]}>
+          {t('settingsScreen.fanContent')}
+        </Text>
+        <Text style={[styles.caption, { color: colors.textMuted }]}>
+          {t('settingsScreen.artCredits')}
+        </Text>
+      </Card>
     </Screen>
   );
 }
