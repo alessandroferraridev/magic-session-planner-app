@@ -77,13 +77,14 @@ function ArtStrip({ art, height }: { art: FormatArt | undefined; height: number 
   const colors = useColors();
   return (
     <View
-      style={[{ height }, art ? null : gradientFill(colors)]}
+      style={[styles.strip, { height }, art ? null : gradientFill(colors)]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
       {art ? (
         <>
-          <Image source={art.image} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          {/* Explicit size: Android does not clip absolutely positioned children. */}
+          <Image source={art.image} style={[styles.art, { height }]} resizeMode="cover" />
           <View style={[styles.fade, fadeStyle(colors)]} />
         </>
       ) : (
@@ -248,14 +249,18 @@ function FormatTile({
         styles.tile,
         columns === 2 ? styles.half : styles.full,
         {
-          backgroundColor: pressed ? colors.surfaceMuted : colors.surface,
+          backgroundColor: colors.surface,
+          opacity: pressed ? 0.85 : 1,
           borderColor: colors.border,
           transform: [{ scale: pressed ? 0.98 : 1 }],
         },
       ]}
     >
       <ArtStrip art={art} height={ART_HEIGHT} />
-      <View style={styles.tileText} importantForAccessibility="no-hide-descendants">
+      <View
+        style={[styles.tileText, { backgroundColor: colors.surface }]}
+        importantForAccessibility="no-hide-descendants"
+      >
         <Text style={[typography.label, { color: colors.text }]} numberOfLines={2}>
           {name}
         </Text>
@@ -285,7 +290,7 @@ export function FormatBanner({ code, title }: { code: string; title: string }) {
       ]}
     >
       <ArtStrip art={art} height={BANNER_ART_HEIGHT} />
-      <View style={styles.tileText}>
+      <View style={[styles.tileText, { backgroundColor: colors.surface }]}>
         <View style={styles.selectedRow}>
           <MaterialCommunityIcons name="check-circle" size={20} color={colors.primary} />
           <Text
@@ -323,6 +328,8 @@ const styles = StyleSheet.create({
   half: { flexBasis: '45%', flexGrow: 1 },
   full: { flexBasis: '100%' },
   customIcon: { position: 'absolute', top: spacing.md, left: spacing.md },
+  strip: { overflow: 'hidden' },
+  art: { width: '100%' },
   tileText: { padding: spacing.sm + spacing.xs, gap: spacing.xs },
   banner: { borderRadius: radius.lg, borderWidth: 1, overflow: 'hidden' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 32 },
