@@ -40,9 +40,9 @@ export function Choice<T extends string>({
                 styles.chip,
                 segmented ? styles.segment : null,
                 {
-                  borderColor: selected ? colors.primary : colors.borderStrong,
+                  borderColor: selected ? colors.primarySolid : colors.borderStrong,
                   backgroundColor: selected
-                    ? colors.primary
+                    ? colors.primarySolid
                     : pressed
                       ? colors.surfaceMuted
                       : colors.surface,

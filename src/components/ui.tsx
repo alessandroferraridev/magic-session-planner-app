@@ -17,6 +17,7 @@ import type { IconName } from '@/components/Button';
 import {
   MIN_TOUCH_TARGET,
   elevation,
+  glow,
   radius,
   spacing,
   typography,
@@ -169,9 +170,18 @@ export function Card({
         styles.card,
         {
           backgroundColor: background,
-          borderColor: tone === 'surface' ? colors.border : background,
+          borderColor: tone === 'primary' ? background : colors.border,
+          // Glass edge: a brighter top border; the hero also carries the soft
+          // violet light behind it (bg.glow).
+          borderTopColor:
+            tone === 'hero'
+              ? colors.borderHighlight
+              : tone === 'surface'
+                ? colors.border
+                : background,
         },
         tone === 'surface' ? elevation(colors) : null,
+        tone === 'hero' ? { boxShadow: `0 8px 40px 0 ${colors.heroGlow}` } : null,
         style,
       ]}
     >
@@ -317,7 +327,7 @@ export function ListRow({
           borderColor: selected ? colors.primary : colors.border,
           borderWidth: selected ? 2 : 1,
         },
-        elevation(colors),
+        selected ? glow(colors) : elevation(colors),
       ]}
     >
       {icon ? <IconTile icon={icon} tone={tone} /> : null}

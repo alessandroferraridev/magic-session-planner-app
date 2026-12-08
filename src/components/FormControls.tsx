@@ -28,8 +28,8 @@ export function Checkbox({
         style={[
           styles.box,
           {
-            borderColor: checked ? colors.primary : colors.borderStrong,
-            backgroundColor: checked ? colors.primary : colors.surface,
+            borderColor: checked ? colors.primarySolid : colors.borderStrong,
+            backgroundColor: checked ? colors.primarySolid : colors.surface,
           },
         ]}
       >
