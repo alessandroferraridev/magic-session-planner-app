@@ -111,6 +111,18 @@ tags:
 - scrollUntilVisible:
     element:
       id: format-search
+# Card-art picker: Popular family, tiles with artwork (user guide image).
+- scrollUntilVisible:
+    element:
+      id: format-option-commander-multiplayer
+    centerElement: true
+# Bring the first row of tiles above the fixed bottom bar.
+- scroll
+- takeScreenshot: guide-07-format-picker
+- scrollUntilVisible:
+    element:
+      id: format-search
+    direction: UP
 - tapOn:
     id: format-search
 - inputText: "commander"

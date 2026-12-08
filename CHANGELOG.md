@@ -6,6 +6,8 @@ All notable changes to the Magic Session Planner app. Versions follow [Semantic 
 
 ### Added
 
+- Device E2E captures the card-art format picker for the user guide (`guide-07-format-picker`).
+- Format tiles and the chosen-format banner show the artwork as a strip above the text instead of under a dark scrim: the art stays visible and the name, hint and credit (up to two lines each) sit on the card surface, readable on narrow phones.
 - Native two-account E2E (roadmap step 5): Maestro flow `two-accounts.yaml` with request, approval, exact address and leaving; E2E builds choose the test account on the sign-in screen.
 - Web E2E smoke (roadmap step 5b): Playwright and Chromium against the static export and the API E2E server, with two test accounts: sign-in and onboarding, venue, published game, nearby discovery with a mocked position, seat request and approval, exact address, a scoreboard game. New CI check "Web E2E smoke".
 - Seat preferences and placement: optional table/team/role preference when requesting a seat, host placement when approving; the cached exact address is dropped when access ends.
