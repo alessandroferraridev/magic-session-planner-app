@@ -22,6 +22,7 @@ import {
   spacing,
   typography,
   useColors,
+  type ColorTokens,
 } from '@/theme/tokens';
 import { FORMAT_ART, type FormatArt } from './format-art.generated';
 import { searchProfiles, type ProfileChoice } from './format-setup';
@@ -29,7 +30,7 @@ import { searchProfiles, type ProfileChoice } from './format-setup';
 /**
  * Card-art format picker (docs: design.md, "Format picker with card art").
  * Search across the whole catalogue, or browse one family; each format is a
- * tile with its curated, bundled artwork, a scrim, the name, a one-line hint
+ * tile with its curated, bundled artwork on top, then the name, a short hint
  * and the artist credit. Formats without art use the violet/blue gradient.
  */
 export const FAMILIES = [
@@ -61,18 +62,37 @@ const POPULAR = [
   'freeform',
 ];
 
-/** Scrim over the art; keep in sync with SCRIM_STOPS in scripts/format-art/build.mjs. */
-const SCRIM =
-  'linear-gradient(180deg, rgba(11,10,26,0) 0%, rgba(11,10,26,0.5) 30%, rgba(11,10,26,0.88) 50%, rgba(11,10,26,0.94) 100%)';
-
-function scrimStyle(): ViewStyle {
-  // Fallback where gradients are not drawn: a uniform dark scrim keeps AA.
+/** Soft fade from the art into the card surface; text never sits on the art. */
+function fadeStyle(colors: ColorTokens): ViewStyle {
+  const image = `linear-gradient(180deg, rgba(23,22,42,0) 0%, ${colors.surface} 100%)`;
   return {
-    backgroundColor: 'rgba(11,10,26,0.6)',
-    experimental_backgroundImage: SCRIM,
+    experimental_backgroundImage: image,
     // The web passes the CSS property through.
-    ...({ backgroundImage: SCRIM } as ViewStyle),
+    ...({ backgroundImage: image } as ViewStyle),
   };
+}
+
+/** The artwork strip (or the gradient for formats without art), hidden from screen readers. */
+function ArtStrip({ art, height }: { art: FormatArt | undefined; height: number }) {
+  const colors = useColors();
+  return (
+    <View
+      style={[{ height }, art ? null : gradientFill(colors)]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {art ? (
+        <>
+          <Image source={art.image} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <View style={[styles.fade, fadeStyle(colors)]} />
+        </>
+      ) : (
+        <View style={styles.customIcon}>
+          <MaterialCommunityIcons name="cards-playing-outline" size={40} color={colors.onPrimary} />
+        </View>
+      )}
+    </View>
+  );
 }
 
 export function formatArt(code: string): FormatArt | undefined {
@@ -227,37 +247,23 @@ function FormatTile({
       style={({ pressed }) => [
         styles.tile,
         columns === 2 ? styles.half : styles.full,
-        { borderColor: colors.border, transform: [{ scale: pressed ? 0.98 : 1 }] },
-        art ? { backgroundColor: colors.surface } : gradientFill(colors),
+        {
+          backgroundColor: pressed ? colors.surfaceMuted : colors.surface,
+          borderColor: colors.border,
+          transform: [{ scale: pressed ? 0.98 : 1 }],
+        },
       ]}
     >
-      {art ? (
-        <Image
-          source={art.image}
-          style={StyleSheet.absoluteFill}
-          resizeMode="cover"
-          accessible={false}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-        />
-      ) : (
-        <View style={styles.customIcon} importantForAccessibility="no-hide-descendants">
-          <MaterialCommunityIcons name="cards-playing-outline" size={40} color={colors.onPrimary} />
-        </View>
-      )}
-      {art ? <View style={[StyleSheet.absoluteFill, scrimStyle()]} /> : null}
+      <ArtStrip art={art} height={ART_HEIGHT} />
       <View style={styles.tileText} importantForAccessibility="no-hide-descendants">
         <Text style={[typography.label, { color: colors.text }]} numberOfLines={2}>
           {name}
         </Text>
-        <Text
-          style={[typography.caption, { color: art ? colors.onHeroMuted : colors.text }]}
-          numberOfLines={1}
-        >
+        <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>
           {hint}
         </Text>
         {art ? (
-          <Text style={[typography.caption, { color: colors.onHeroMuted }]} numberOfLines={1}>
+          <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>
             {t('hosting.host.art.credit', { artist: art.artist })}
           </Text>
         ) : null}
@@ -275,26 +281,13 @@ export function FormatBanner({ code, title }: { code: string; title: string }) {
     <View
       style={[
         styles.banner,
-        { borderColor: colors.borderHighlight },
-        art ? { backgroundColor: colors.surface } : gradientFill(colors),
+        { backgroundColor: colors.surface, borderColor: colors.borderHighlight },
       ]}
     >
-      {art ? (
-        <>
-          <Image
-            source={art.image}
-            style={StyleSheet.absoluteFill}
-            resizeMode="cover"
-            accessible={false}
-            accessibilityElementsHidden
-            importantForAccessibility="no"
-          />
-          <View style={[StyleSheet.absoluteFill, scrimStyle()]} />
-        </>
-      ) : null}
+      <ArtStrip art={art} height={BANNER_ART_HEIGHT} />
       <View style={styles.tileText}>
         <View style={styles.selectedRow}>
-          <MaterialCommunityIcons name="check-circle" size={20} color={colors.text} />
+          <MaterialCommunityIcons name="check-circle" size={20} color={colors.primary} />
           <Text
             testID="format-selected"
             style={[typography.label, styles.flex, { color: colors.text }]}
@@ -303,7 +296,7 @@ export function FormatBanner({ code, title }: { code: string; title: string }) {
           </Text>
         </View>
         {art ? (
-          <Text testID="format-credit" style={[typography.caption, { color: colors.onHeroMuted }]}>
+          <Text testID="format-credit" style={[typography.caption, { color: colors.textMuted }]}>
             {t('hosting.host.art.creditFull', { artist: art.artist, card: art.card, set: art.set })}
           </Text>
         ) : null}
@@ -311,6 +304,9 @@ export function FormatBanner({ code, title }: { code: string; title: string }) {
     </View>
   );
 }
+
+const ART_HEIGHT = 96;
+const BANNER_ART_HEIGHT = 112;
 
 const styles = StyleSheet.create({
   chips: { gap: spacing.sm, paddingVertical: spacing.xs },
@@ -323,24 +319,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  tile: {
-    height: 176,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
-  },
+  tile: { borderRadius: radius.lg, borderWidth: 1, overflow: 'hidden' },
   half: { flexBasis: '45%', flexGrow: 1 },
   full: { flexBasis: '100%' },
   customIcon: { position: 'absolute', top: spacing.md, left: spacing.md },
-  tileText: { padding: spacing.sm + spacing.xs, gap: 2 },
-  banner: {
-    minHeight: 136,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
-  },
+  tileText: { padding: spacing.sm + spacing.xs, gap: spacing.xs },
+  banner: { borderRadius: radius.lg, borderWidth: 1, overflow: 'hidden' },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 32 },
   selectedRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1 },
 });
